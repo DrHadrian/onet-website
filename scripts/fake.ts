@@ -20,6 +20,8 @@ export class Fake {
 	current = '';
 	discordDown = false;
 	mojangDown = false;
+	/** The demo: every name has a Minecraft account, except those that start with "Nobody". */
+	everyName = false;
 	/** The demo's game: where a click on the link of `/profile link` leads. */
 	gameLink: (() => string) | null = null;
 	private logins = 0;
@@ -53,7 +55,9 @@ export class Fake {
 		if (path === '/game-link' && this.gameLink !== null) return { status: 302, location: this.gameLink() };
 		if (path.startsWith('/mojang/')) {
 			if (this.mojangDown) return { status: 503 };
-			const name = [...this.accounts.keys()].find((n) => n.toLowerCase() === decodeURIComponent(path.slice(8)).toLowerCase());
+			const asked = decodeURIComponent(path.slice(8));
+			const name = [...this.accounts.keys()].find((n) => n.toLowerCase() === asked.toLowerCase());
+			if (name === undefined && this.everyName && !/^nobody/i.test(asked)) return { status: 200, body: { id: Fake.uuid(asked.toLowerCase()), name: asked } };
 			return name === undefined ? { status: 404, body: {} } : { status: 200, body: { id: Fake.uuid(this.accounts.get(name)!), name } };
 		}
 		if (path === '/authorize') {

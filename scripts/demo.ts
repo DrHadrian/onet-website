@@ -37,7 +37,7 @@ const owner = snowflake(Date.now() - 2000 * DAY, 1);
 fake.users.set(owner, { id: owner, name: 'Adrian', roles: [], note: 'the owner' });
 const player = snowflake(Date.now() - 500 * DAY, 2);
 fake.users.set(player, { id: player, name: 'Lune', roles: [], note: 'a player who hasn’t applied' });
-fake.accounts.set('Hollow', '6').set('Hollow_alt', '7');
+fake.everyName = true;
 
 const folder = mkdtempSync(join(tmpdir(), 'onet-demo-'));
 const SITE = `http://${address}:${port}`;

@@ -14,7 +14,7 @@ npm run build
 npm run demo
 ```
 
-Then open http://localhost:3000. Every shared part in today's colours is at http://localhost:3000/kit (only in the demo). The stats show 152 made-up players, sent by a pretend game server that signs its requests like the oStats plugin and also applies changed settings.
+Then open http://localhost:3000. Every shared part in today's colours is at http://localhost:3000/kit (only in the demo). The stats show 152 made-up players, sent by a pretend game server that signs its requests like the oStats plugin and also applies changed settings. Every Minecraft name works, with a plain tile instead of a head, because the demo doesn't ask the real Mojang; names that start with "Nobody" don't exist, to see that message.
 
 **On a phone:** `npm run demo -- phone` also lets devices in your home network in and prints the address to type there. If Windows asks, allow private networks. If it picks the wrong address of your computer, set `DEMO_ADDRESS`.
 
