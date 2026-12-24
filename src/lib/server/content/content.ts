@@ -42,6 +42,7 @@ export class Content implements Area {
 	private readonly t: Record<(typeof NAMES)[number], string>;
 	private readonly images: Images;
 	private last: { at: number; parts: All; sizes: Published['sizes'] } | null = null;
+	private changes = 0;
 
 	private constructor(core: Core) {
 		this.core = core;
@@ -58,9 +59,15 @@ export class Content implements Area {
 
 	// ------------------------------------------------------------ reading
 
+	/** What was read before a change must not be kept after it. */
+	private changed(): void {
+		this.changes++;
+		this.last = null;
+	}
 	private async all(): Promise<{ parts: All; sizes: Published['sizes'] }> {
 		const now = this.core.now();
 		if (this.last !== null && Math.abs(now - this.last.at) < FRESH) return this.last;
+		const { changes } = this;
 		try {
 			const parts = initial() as unknown as Record<PartId, Stored>;
 			for (const row of await this.core.db.all<{ id: string; value: string; shown: number; version: number; changed: number; user_name: string }>(`SELECT * FROM ${this.t.parts}`)) {
@@ -68,8 +75,9 @@ export class Content implements Area {
 				if (isPart(row.id)) parts[row.id] = { value: Number(row.version) === 0 ? DEFAULTS[row.id] : readPart(row.id, JSON.parse(row.value)).value, shown: Number(row.shown) === 1, version: Number(row.version), changed: Number(row.changed), by: row.user_name };
 			}
 			const sizes = Object.fromEntries((await this.core.db.all<{ id: string; width: number; height: number }>(`SELECT id, width, height FROM ${this.t.pictures}`)).map((p) => [p.id, { width: Number(p.width), height: Number(p.height) }]));
-			this.last = { at: now, parts: parts as unknown as All, sizes };
-			return this.last;
+			const read = { at: now, parts: parts as unknown as All, sizes };
+			if (this.changes === changes) this.last = read;
+			return read;
 		} catch (error) {
 			console.error('Could not read the content, showing the last one:', String(error));
 			return this.last ?? { parts: initial(), sizes: {} };
@@ -119,7 +127,7 @@ export class Content implements Area {
 			await db.run(`DELETE FROM ${this.t.drafts} WHERE part = ? AND user_id = ?`, [id, user.id]);
 			await this.core.log(db, user, action, id);
 		});
-		this.last = null;
+		this.changed();
 	}
 
 	async show(user: User, id: PartId, on: boolean): Promise<void> {
@@ -133,7 +141,7 @@ export class Content implements Area {
 			}
 			await this.core.log(db, user, on ? 'content.on' : 'content.off', id);
 		});
-		this.last = null;
+		this.changed();
 	}
 
 	/** Keeps unsaved changes for the preview, only for this person. */
@@ -174,7 +182,7 @@ export class Content implements Area {
 		const saved = await this.images.save(id, input);
 		if (saved === null) throw new Refused('picture');
 		await this.core.db.run(`INSERT INTO ${this.t.pictures} (id, width, height, created) VALUES (?, ?, ?, ?)`, [id, saved.width, saved.height, this.core.now()]);
-		this.last = null;
+		this.changed();
 		return { id, width: saved.width, height: saved.height };
 	}
 	picture(id: string): Promise<Buffer | null> { return this.images.read(id); }
@@ -204,7 +212,7 @@ export class Content implements Area {
 			for (const { player } of team.items) if (player.name === name) Object.assign(player, { name: found.name, uuid: found.uuid });
 			await db.run(`UPDATE ${this.t.parts} SET value = ? WHERE id = 'team'`, [JSON.stringify(team)]);
 		});
-		this.last = null;
+		this.changed();
 	}
 	async showsHead(uuid: string): Promise<boolean> {
 		return (await this.all()).parts.team.value.items.some((m) => m.player.uuid === uuid);

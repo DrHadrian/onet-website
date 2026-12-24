@@ -42,7 +42,12 @@ async function person(id: string, options: BrowserContextOptions = {}): Promise<
 	return page;
 }
 const fill = async (page: Page, label: string, value: string, n = 0) => { await page.getByLabel(label, { exact: true }).nth(n).fill(value); };
-const save = async (page: Page) => { await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.getByText('Saved. It’s live now.').waitFor(); };
+const save = async (page: Page) => {
+	const answer = page.waitForResponse((r) => r.url().includes('?/save'));
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await answer; // the message may still be there from the last change
+	await page.getByText('Saved. It’s live now.').waitFor();
+};
 const open = async (page: Page, part: string) => { await page.goto(`${site.base}/staff/content?part=${part}`); await page.getByRole('button', { name: 'Preview' }).waitFor(); };
 
 test('before anyone wrote anything: what is missing is left out or says so', async () => {

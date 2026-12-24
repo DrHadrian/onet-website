@@ -136,6 +136,23 @@ for (const backend of BACKENDS) describe(`content on ${backend.name}`, () => {
 		assert.equal((await content.history(await w.as(OWNER), 'headline')).length, 1, 'what is live stays in the history');
 	});
 
+	it('what was read before a change is not kept after it', async () => {
+		const owner = await w.as(OWNER);
+		const { db } = w.site.core;
+		const read = db.all.bind(db);
+		let go = () => {};
+		const held = new Promise<void>((done) => { go = done; });
+		w.clock.now += DAY;
+		db.all = (async (...args: Parameters<typeof read>) => { const rows = await read(...args); await held; return rows; }) as typeof db.all;
+		const early = content.published();
+		await new Promise((done) => setTimeout(done, 20));
+		db.all = read;
+		await content.save(owner, 'headline', 0, { ...DEFAULTS.headline, title: text('Newer') });
+		go();
+		await early;
+		assert.equal((await content.published()).parts.headline.title.en, 'Newer');
+	});
+
 	it('while the database is away, the pages keep their last texts', async () => {
 		const owner = await w.as(OWNER);
 		await content.save(owner, 'headline', 0, { ...DEFAULTS.headline, title: text('Kept') });
