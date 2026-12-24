@@ -1,6 +1,7 @@
 <script lang="ts">
+	import Mine from '#lib/components/applications/Mine.svelte';
 	import { t } from '#lib/i18n/index.ts';
-	let { data } = $props();
+	let { data, form } = $props();
 	const lang = $derived(data.lang);
 </script>
 
@@ -12,6 +13,8 @@
 		<form method="POST" action="/logout"><button class="btn btn--quiet" type="submit">{t(lang, 'me.logout')}</button></form></div>
 </section>
 
+{#if data.applications !== null}<Mine applications={data.applications} sent={data.sent} refused={(form && 'refused' in form ? form.refused : null) ?? null} {lang} timeZone={data.timeZone} />{/if}
+
 <section class="section">
 	<h2>{t(lang, 'me.data')}</h2>
 	<p>{t(lang, 'me.data.body')}</p>
@@ -20,6 +23,7 @@
 		<summary>{t(lang, 'me.delete')}</summary>
 		<form class="disclose__body" method="POST" action="?/delete">
 			<p>{t(lang, 'me.delete.body')}</p>
+			{#if data.applications?.length}<p>{t(lang, 'mine.lose')}</p>{/if}
 			<label class="tick"><input type="checkbox" name="sure" value="yes" required />{t(lang, 'me.delete.sure')}</label>
 			<button class="btn btn--danger" type="submit">{t(lang, 'me.delete')}</button>
 		</form>

@@ -1,0 +1,16 @@
+/* ---------------------------------------------------------------- the result of an application */
+.verdict { font-family: var(--font-outlier); font-size: var(--text-figure-s); line-height: 1; }
+.verdict--accepted { color: var(--color-success); }
+.verdict--rejected { color: var(--color-error); }
+.mine .mine__title { margin-top: 0; }
+
+/* a form's name in the list on /apply */
+.entries__text .form-name { margin-top: 0; }
+
+/* ---------------------------------------------------------------- filling in a form */
+.apply { display: grid; grid-template-columns: 14rem minmax(0, 40rem); gap: var(--space-xl) var(--space-2xl); align-items: start; }
+.apply--one { grid-template-columns: minmax(0, 40rem); }
+
+@media (max-width: 60rem) {
+  .apply { grid-template-columns: minmax(0, 1fr); }
+}

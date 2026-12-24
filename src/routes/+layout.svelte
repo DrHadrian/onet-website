@@ -8,7 +8,11 @@
 	let { data, children } = $props();
 	const lang = $derived(data.lang);
 	const path = $derived(page.url.pathname);
-	const links = $derived([{ href: '/', label: t(lang, 'nav.home'), current: path === '/' }, { href: '/stats', label: t(lang, 'stats.nav'), current: path === '/stats' || path.startsWith('/stats/') }]);
+	const links = $derived([
+		{ href: '/', label: t(lang, 'nav.home'), current: path === '/' },
+		{ href: '/apply', label: t(lang, 'apply.nav'), current: path === '/apply' || path.startsWith('/apply/') },
+		{ href: '/stats', label: t(lang, 'stats.nav'), current: path === '/stats' || path.startsWith('/stats/') }
+	]);
 	/** Only on the pages of the stats. */
 	const stats = $derived(page.data.stats as { published: number | null; plugin: string; timeZone: string } | undefined);
 	const account = $derived(data.me === null

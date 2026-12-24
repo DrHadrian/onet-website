@@ -34,10 +34,13 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 |---|---|
 | `src/lib/kit/` | The look: colours, sizes, shared parts, the frame around every page. [Its README](src/lib/kit/README.md) has the rules |
 | `src/lib/i18n/` | Every text, English and German side by side, one file per area |
+| `src/lib/applications/form.ts` | What an application form is and every check of its answers, the same in the browser and on the server |
+| `src/lib/components/<area>/` | Parts of pages only one area needs |
 | `src/lib/pictures/` | Pictures drawn by code |
 | `src/lib/server/core/` | What every area uses: settings, database, people, logins, rights, jobs, heads |
 | `src/lib/server/stats/`, `src/lib/stats/` | The stats: logic, and components, types and value formats for their pages |
 | `src/lib/format.ts` | Numbers and dates in the reader's language |
+| `src/lib/server/applications/` | Applications: `forms`, `sending`, `pictures`, `names` (checks with Mojang), `keeping` (retention, download, deletion) |
 | `src/lib/server/site.ts` | Puts the core and the areas together, and runs the work in the background |
 | `src/lib/server/web.ts` | Helpers for pages: logged in, staff, refusals |
 | `src/routes/` | The pages. They only read the request, call the logic and show the result |
@@ -50,7 +53,8 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 - **An area** is a folder next to it. It uses the core, and another area only through that area's `index.ts`. Pages do the same. `test/structure.test.ts` fails otherwise.
 - An area registers itself with an `Area` (in `core/core.ts`): what it keeps about someone, how to delete it, what to tidy up, whose heads it shows. So a person's download and deletion always cover everything.
 - **Every area has its own tables**, `<prefix><area>_<table>`, and its own version number. A change raises `version` and adds a step.
-- If an area can't start, it is off and the others keep working. If the database is away, the start page still works and the site tries again.
+- If an area can't start, it is off and the others keep working; its pages answer 503, and accounts can't be downloaded or deleted until it is back, because its part would be missing. If the database is away, the start page still works and the site tries again.
+- An area reads its own settings in its `config.ts`, with `Env` from `core/config.ts`.
 - Logic is plain TypeScript without SvelteKit, so `npm test` runs it directly.
 
 ## Stats
@@ -66,6 +70,19 @@ The game server publishes, the website shows. The oStats plugin sends signed doc
 |---|---|
 | "refused the signature" | The secrets differ, or a clock is off by more than five minutes |
 | "isn't signed by the oStats website" | Another site answers at `website.url`, or this one can't work: `OSTATS_SECRET` is not set, or the database is away |
+
+## Applications
+
+Someone applies at `/apply/<form>` after logging in with Discord. Answers are saved while they type. Sending needs them to be on our Discord server (the bot asks); if they aren't, or Discord doesn't answer, the answers stay saved. The Minecraft name is checked with Mojang; if Mojang is away, the check happens later. The result and "take back" are in My account.
+
+A new installation has one closed form, "Join M4U".
+
+| Data | Kept |
+|---|---|
+| Taken back | 7 days |
+| Unfinished forms and their pictures | 30 days after the last change |
+
+Pictures are decoded and written again, so location data and hidden content are gone. They are in `DATA_DIR/applications`; back that folder up together with the database.
 
 ## Development
 

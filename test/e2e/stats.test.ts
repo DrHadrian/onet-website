@@ -205,7 +205,7 @@ test('the plugin needs no Origin but a signature; nothing else gets in', async (
 	}
 	assert.equal((await fetch(plugin.request('nonsense', {}))).status, 404);
 	assert.equal((await fetch(new Plugin(site.base, `${SECRET}x`).request('poll', { protocol: 1, ack: [] }))).status, 401);
-	assert.equal((await fetch(plugin.request('publish', 'x'.repeat(700_000)))).status, 413, 'larger than the Node server takes');
+	assert.equal((await fetch(plugin.request('publish', 'x'.repeat(1_100_000)))).status, 413, 'larger than any the plugin sends');
 	assert.equal((await fetch(`${site.base}/api/stats/search`, { method: 'POST', body: '{}' })).status, 403);
 });
 
