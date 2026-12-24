@@ -8,7 +8,7 @@
 	const board = [['Lunevik', '1,204'], ['mossbeard', '980'], ['a_very_long_name', '12']];
 </script>
 
-<svelte:head><title>The o-net kit</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>The o-net kit</title></svelte:head>
 
 <section class="page-head">
 	<h1>The o-net kit</h1>

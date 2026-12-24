@@ -21,7 +21,7 @@
 	const fields = $derived(Object.keys(shapeOf(data.id)).length > 0);
 </script>
 
-<svelte:head><title>{t(lang, 'content.title')}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{t(lang, 'content.title')}: o-net</title></svelte:head>
 
 <section class="page-head"><h1>{t(lang, 'content.title')}</h1><p class="lede">{t(lang, 'content.lede')}</p></section>
 <nav class="tabs" aria-label={t(lang, 'content.title')}>{#each data.pages as page (page.name)}<a href="/staff/content?part={page.first}" aria-current={page.name === data.page ? 'page' : undefined}>{t(lang, `content.page.${page.name}`)}</a>{/each}</nav>

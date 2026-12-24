@@ -1,8 +1,8 @@
 # APIs
 
-What other programs use. Both interfaces have their own tokens and ignore the website's login cookies. Apps already installed count on them: fields may be added, never renamed or removed. `503` means the applications are off at the moment.
+What other programs use. None of them looks at the website's login cookies: the app and the proxy send tokens, the game server signs. Programs already installed count on them: fields may be added, never renamed or removed. `503` means that this area is off at the moment.
 
-Tests: `test/e2e/staff.test.ts` makes the requests as the app's `Api.kt` does.
+Tests: `test/e2e/staff.test.ts` makes the requests as the app's `Api.kt` does, `test/stats.test.ts` those of the oStats plugin.
 
 ## Staff app: `/api/app/v1`
 
@@ -35,3 +35,27 @@ Push messages are data only, without names or answers: `event` (`new`, `summary`
 ## Network whitelist: `GET /api/network/accepted`
 
 `Authorization: Bearer <NETWORK_TOKEN>`. Answer: `{"version": 1, "players": [{"uuid": "…", "name": "…"}]}`: everyone accepted through a form with the whitelist switched on, and their second accounts that staff allowed, each account once. Decisions appear once they can't be undone (10 seconds). Players whose Minecraft account couldn't be checked yet are left out.
+
+## Game server: `POST /api/server/publish` and `/api/server/poll`
+
+Protocol 1 of the oStats plugin. Its Java side is `de.drhadrian.oStats.web`; `scripts/plugin.ts` here does the same for tests and the demo.
+
+**Signature** (HMAC-SHA256; the three keys are derived from `OSTATS_SECRET` with the labels `ostats-request-v1`, `ostats-response-v1` and `ostats-link-v1`):
+
+| Header | Value |
+|---|---|
+| `X-OStats-Timestamp` | Milliseconds since 1970, at most five minutes off |
+| `X-OStats-Nonce` | 32 hex characters, valid once |
+| `X-OStats-Signature` | Of `ostats-v1\n<publish or poll>\n<timestamp>\n<nonce>\n<sha256 of the body>` |
+
+Answers carry `X-OStats-Signature` of `<nonce>\n<status>\n<sha256 of the body>`; the plugin treats an unsigned answer as none. At most 1 MB per request.
+
+**`publish`** sends documents: `{protocol, sync, phase, plugin, put: [{kind, id, doc}], keep: ["kind:id"], remove: ["kind:id"]}`. Kinds are `catalog`, `community`, `board`, `player` and `account` (private). A full sync (`full`, or `full-start`, `full-part`, `full-end`) drops whatever isn't in it; `update` changes single documents. `409 {error: "resync"}` asks for a full sync, with `forget: true` for one that keeps nothing.
+
+**`poll`** sends `{protocol, ack: [{id, result: "applied" | "rejected"}]}` and gets `{changes: [{id, uuid, type: "setting", setting, value} | {id, uuid, type: "unlink"}]}`. A change comes again until it is confirmed.
+
+**`/login#t=<token>`** is the link of `/profile link`: `<payload>.<signature>`, both base64url, payload `{u: uuid, n: name, i: issued, e: expires, k: nonce}`. It works once.
+
+## `GET /api/health`
+
+`{ok, database, broken: ["stats"]}`, for the container and the monitoring; `503` while the database is away. It never says why.

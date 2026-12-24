@@ -6,7 +6,7 @@
 	const lang = $derived(data.lang);
 </script>
 
-<svelte:head><title>{t(lang, 'forms.title')}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{t(lang, 'forms.title')}: o-net</title></svelte:head>
 <section class="page-head">
 	<h1>{t(lang, 'forms.title')}</h1>
 	{#if form && 'refused' in form}<p class="alert alert--error" role="alert">{refusedText(lang, String(form.refused))}</p>{/if}

@@ -16,7 +16,6 @@
 </script>
 
 <svelte:head>
-	<meta name="robots" content="noindex" />
 	{#if data.stats.published === null}<title>{t(lang, 'stats.nothing.title')}: o-net</title>{/if}
 </svelte:head>
 

@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     services:
       mariadb:
         image: mariadb:12.3
@@ -44,6 +44,15 @@ jobs:
         timeout-minutes: 4
       - name: Known security problems in packages that ship
         run: npm audit --omit=dev --audit-level=high
+      - name: The container starts, answers and stops
+        run: |
+          docker build -q -t onet-website .
+          docker run -d --name site -e OWNER_IDS=1 onet-website
+          for i in $(seq 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' site)" = healthy ] && break; sleep 1; done
+          docker logs site
+          docker exec site node -e "fetch('http://127.0.0.1:3000/api/health').then((r) => r.json()).then((h) => { console.log(h); process.exit(h.ok && h.broken.length === 0 ? 0 : 1); })"
+          timeout 8 docker stop -t 30 site
+          test "$(docker inspect -f '{{.State.ExitCode}}' site)" = 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:

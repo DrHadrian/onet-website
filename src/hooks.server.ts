@@ -2,6 +2,7 @@ import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks'
 import { WEB_LIFE_SECONDS } from '#lib/server/core/accounts.ts';
 import { readConfig } from '#lib/server/core/config.ts';
 import { cookieOptions, headers, ownProof, readPrefs, sameSite } from '#lib/server/core/requests.ts';
+import { findable } from '#lib/server/search.ts';
 import { closeOnShutdown, site } from '#lib/server/site.ts';
 import { SESSION } from '#lib/server/web.ts';
 
@@ -34,7 +35,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	const response = await resolve(event, { transformPageChunk: ({ html }) => html.replace('%lang%', lang).replace('%mode%', mode === null ? '' : ` data-mode="${mode}"`) });
 	const personal = event.locals.user !== null || tokens;
-	for (const [name, value] of Object.entries({ ...headers(config.origin), ...(personal ? { 'Cache-Control': 'private, no-store' } : {}) })) {
+	for (const [name, value] of Object.entries({ ...headers(config.origin), ...(personal ? { 'Cache-Control': 'private, no-store' } : {}), ...(findable(event.url.pathname) ? {} : { 'X-Robots-Tag': 'noindex' }) })) {
 		if (response.headers.has(name)) continue;
 		try { response.headers.set(name, value); } catch { /* some answers have fixed headers */ }
 	}

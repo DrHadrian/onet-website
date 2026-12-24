@@ -47,7 +47,7 @@
 	const failure = (f: { kind: string; error: string }) => (f.kind === 'dm' && f.error === 'blocked' ? t(lang, 'review.failed.dm.blocked') : t(lang, `review.failed.${f.kind}` as TextKey, { error: f.error }));
 </script>
 
-<svelte:head><title>{t(lang, 'review.title')}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{t(lang, 'review.title')}: o-net</title></svelte:head>
 
 {#if data.done}
 	<div class="toast" role="status">

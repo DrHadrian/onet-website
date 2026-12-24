@@ -7,7 +7,7 @@
 	const full = $derived(data.full);
 </script>
 
-<svelte:head><title>{t(lang, 'staff.settings')}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{t(lang, 'staff.settings')}: o-net</title></svelte:head>
 <section class="page-head">
 	<h1>{t(lang, 'staff.settings')}</h1>
 	{#if form && 'refused' in form}<p class="alert alert--error" role="alert">{refusedText(lang, String(form.refused))}</p>

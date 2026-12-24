@@ -16,14 +16,15 @@ const folder = mkdtempSync(join(tmpdir(), 'onet-e2e-'));
 const photo = join(folder, 'harbour.jpg');
 const fake = new Fake();
 let site: Site;
+let services: string;
 
 before(async () => {
 	await sharp({ create: { width: 1600, height: 900, channels: 3, background: { r: 60, g: 110, b: 90 } } }).jpeg().toFile(photo);
 	writeFileSync(join(folder, 'notes.png'), 'this is not a picture');
-	const services = await fake.start();
+	services = await fake.start();
 	fake.users.set(OWNER, { id: OWNER, name: 'Adrian', roles: [] });
 	fake.users.set(PLAYER, { id: PLAYER, name: 'Lune', roles: [] });
-	site = new Site(3251, { ...fake.settings(services), OWNER_IDS: OWNER, BODY_SIZE_LIMIT: '9M', DATABASE_URL: process.env.E2E_DATABASE ?? `sqlite:${join(folder, 'e2e.db')}`, DATABASE_PREFIX: `c${Date.now().toString(36)}_`, DATA_DIR: folder });
+	site = new Site(3251, { ...fake.settings(services), OWNER_IDS: OWNER, DATABASE_URL: process.env.E2E_DATABASE ?? `sqlite:${join(folder, 'e2e.db')}`, DATABASE_PREFIX: `c${Date.now().toString(36)}_`, DATA_DIR: folder });
 	await site.start();
 });
 after(async () => {
@@ -34,13 +35,7 @@ after(async () => {
 	assert.deepEqual(site.problems, []);
 });
 
-async function person(id: string, options: BrowserContextOptions = {}): Promise<Page> {
-	fake.current = id;
-	const page = await site.visitor(options);
-	await page.goto(`${site.base}/auth/discord?next=/me`);
-	await page.waitForURL(`${site.base}/me`);
-	return page;
-}
+const person = (id: string, options: BrowserContextOptions = {}): Promise<Page> => site.person(fake, id, options);
 const fill = async (page: Page, label: string, value: string, n = 0) => { await page.getByLabel(label, { exact: true }).nth(n).fill(value); };
 const save = async (page: Page) => {
 	const answer = page.waitForResponse((r) => r.url().includes('?/save'));
@@ -235,4 +230,20 @@ test('someone else saved first: nothing is lost or overwritten', async () => {
 	assert.equal(await two.getByLabel('Title (English)', { exact: true }).first().inputValue(), 'Second');
 	assert.match(await (await fetch(site.base)).text(), />First</);
 	await one.context().close(); await two.context().close();
+});
+
+test('the content can’t start: the pages show the texts the site comes with, everything else goes on', async () => {
+	const other = new Site(3252, { ...fake.settings(services), DATABASE_URL: `sqlite:${join(folder, 'newer.db')}`, OWNER_IDS: OWNER, DATA_DIR: folder });
+	await other.prepare(async ({ core }) => { await core.db.run(`UPDATE ${core.config.database.prefix}versions SET version = 99 WHERE area = 'content'`); });
+	await other.start();
+	assert.deepEqual((await (await fetch(`${other.base}/api/health`)).json() as { broken: string[] }).broken, ['content']);
+	assert.match(await (await fetch(other.base)).text(), /M4U opens in 2027/);
+	for (const path of ['rules', 'imprint', 'apply', 'stats']) assert.equal((await fetch(`${other.base}/${path}`)).status, 200, path);
+	const page = await other.person(fake, OWNER);
+	assert.equal((await page.goto(`${other.base}/staff/content`))!.status(), 503);
+	await page.goto(`${other.base}/staff/settings`);
+	await page.getByText('A part of the website is off: content.').waitFor();
+	assert.equal((await page.request.get(`${other.base}/me/data`)).status(), 500, 'a download without a part would look complete');
+	assert.ok(await other.stop());
+	assert.ok(other.problems.some((p) => p.includes('newer version')), 'the log says why');
 });
