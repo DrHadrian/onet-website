@@ -10,7 +10,7 @@ import { chromium, type Browser, type BrowserContextOptions, type Page } from 'p
 const CHROMES = ['/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
 
 /** Said at every start of a test: Node's note about SQLite, and settings these tests leave out on purpose. */
-const EXPECTED = /ExperimentalWarning: SQLite|trace-warnings|(DISCORD_CLIENT_ID|OWNER_IDS) is not set/;
+const EXPECTED = /ExperimentalWarning: SQLite|trace-warnings|(DISCORD_CLIENT_ID|OWNER_IDS|OSTATS_SECRET) is not set/;
 
 export class Site {
 	readonly base: string;

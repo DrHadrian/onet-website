@@ -1,4 +1,4 @@
-/** What every request needs: where it comes from, cookies, headers, language and colours. */
+/** What every request needs: where it comes from, cookies, headers, and how the visitor wants things shown. */
 import type { Lang } from '../../lang.ts';
 
 /** https comes from ORIGIN (production, behind the tunnel); without it, this is a test over http. */
@@ -50,20 +50,23 @@ export function headers(origin: string | null): Record<string, string> {
 	};
 }
 
-// ---------------------------------------------------------------- language and colours
+// ---------------------------------------------------------------- language, colours, distances
 
 export type Mode = 'light' | 'dark' | null;
-export interface Prefs { lang: Lang; mode: Mode }
+/** How distances are written. */
+export type Distances = 'km' | 'blocks';
+export interface Prefs { lang: Lang; mode: Mode; unit: Distances }
 
 interface Cookies { get(name: string): string | undefined; set(name: string, value: string, options: ReturnType<typeof cookieOptions>): void; delete(name: string, options: { path: string }): void }
-const NAMES = { lang: 'onet_lang', mode: 'onet_mode' } as const;
+const NAMES = { lang: 'onet_lang', mode: 'onet_mode', unit: 'onet_unit' } as const;
 
 export function readPrefs(cookies: Pick<Cookies, 'get'>, acceptLanguage: string | null): Prefs {
 	const lang = cookies.get(NAMES.lang);
 	const mode = cookies.get(NAMES.mode);
 	return {
 		lang: lang === 'de' || lang === 'en' ? lang : (acceptLanguage ?? '').trim().toLowerCase().startsWith('de') ? 'de' : 'en',
-		mode: mode === 'light' || mode === 'dark' ? mode : null
+		mode: mode === 'light' || mode === 'dark' ? mode : null,
+		unit: cookies.get(NAMES.unit) === 'blocks' ? 'blocks' : 'km'
 	};
 }
 
@@ -72,7 +75,9 @@ export function writePrefs(cookies: Omit<Cookies, 'get'>, form: FormData, origin
 	const options = cookieOptions(origin, 31_536_000);
 	const lang = form.get('lang');
 	const mode = form.get('mode');
+	const unit = form.get('unit');
 	if (lang === 'en' || lang === 'de') cookies.set(NAMES.lang, lang, options);
 	if (mode === 'light' || mode === 'dark') cookies.set(NAMES.mode, mode, options);
+	if (unit === 'km' || unit === 'blocks') cookies.set(NAMES.unit, unit, options);
 	if (mode === 'system') cookies.delete(NAMES.mode, { path: '/' });
 }

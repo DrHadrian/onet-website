@@ -6,3 +6,4 @@
 - The o-net kit 2.0.0: every colour comes from five base colours in one file, with tests for contrast and colour blindness. New shared parts: big headline, big buttons, icon buttons, numbered steps and rules, two- and three-column sections, the o-net logo.
 - The core: SQLite or MariaDB, logging in with Discord, staff rights from Discord roles, connected Minecraft accounts, jobs with retries, player heads from our own address, `/api/health`.
 - My account: log out, download and delete one's data.
+- Stats: the oStats website under `/stats` (search, profiles, leaderboards, milestones, the server in numbers, comparing two players). The plugin works unchanged: `website.url` becomes this site's address, `OSTATS_SECRET` its secret. There is no login of its own any more: links from `/profile link` connect a Minecraft account with the person who is logged in here.

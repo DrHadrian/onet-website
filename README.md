@@ -14,7 +14,7 @@ npm run build
 npm run demo
 ```
 
-Then open http://localhost:3000. Every shared part in today's colours is at http://localhost:3000/kit (only in the demo).
+Then open http://localhost:3000. Every shared part in today's colours is at http://localhost:3000/kit (only in the demo). The stats show 152 made-up players, sent by a pretend game server that signs its requests like the oStats plugin and also applies changed settings.
 
 ## Changing the colours
 
@@ -36,6 +36,8 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 | `src/lib/i18n/` | Every text, English and German side by side, one file per area |
 | `src/lib/pictures/` | Pictures drawn by code |
 | `src/lib/server/core/` | What every area uses: settings, database, people, logins, rights, jobs, heads |
+| `src/lib/server/stats/`, `src/lib/stats/` | The stats: logic, and components, types and value formats for their pages |
+| `src/lib/format.ts` | Numbers and dates in the reader's language |
 | `src/lib/server/site.ts` | Puts the core and the areas together, and runs the work in the background |
 | `src/lib/server/web.ts` | Helpers for pages: logged in, staff, refusals |
 | `src/routes/` | The pages. They only read the request, call the logic and show the result |
@@ -51,6 +53,20 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 - If an area can't start, it is off and the others keep working. If the database is away, the start page still works and the site tries again.
 - Logic is plain TypeScript without SvelteKit, so `npm test` runs it directly.
 
+## Stats
+
+The game server publishes, the website shows. The oStats plugin sends signed documents to `/api/server/publish` (profiles, boards, the catalog of stats, community goals, and the settings of connected accounts) and asks `/api/server/poll` every few seconds for settings changed here. Its requests carry no Origin: they are signed with `OSTATS_SECRET` (HMAC-SHA256), at most five minutes old and valid once, and the answers are signed too. The plugin filters before it sends, so players who hide from the website never reach it.
+
+- **On the game server**, in `plugins/oStats/config.yml`, section `website`: `enabled: true`, `url` (this site), then copy its `secret` into `OSTATS_SECRET` here. `/profile status` shows whether it works.
+- **Nothing here needs a backup**, except who has which Minecraft account (in the core's tables): the plugin sends everything again.
+- **Item icons** in the lists on a profile are Mojang's and not in this repository. Take them from your own game, then build: `npm run icons -- ~/.minecraft/versions/<version>/<version>.jar`.
+- **Tests** talk to the site through `scripts/plugin.ts`, which signs and splits requests like the plugin's Java code without using the website's.
+
+| `/profile status` says | Reason |
+|---|---|
+| "refused the signature" | The secrets differ, or a clock is off by more than five minutes |
+| "isn't signed by the oStats website" | Another site answers at `website.url`, or this one can't work: `OSTATS_SECRET` is not set, or the database is away |
+
 ## Development
 
 | Command | What |
@@ -58,6 +74,7 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 | `npm run dev` | The site with changes shown at once |
 | `npm run check` | Types and components |
 | `npm test` | Logic, colours, texts, the look |
+| `npm run icons -- <client jar>` | Item icons for the lists on profiles |
 | `npm run e2e` | Browser tests; needs `npm run build` and Chrome. `SHOTS=shots` keeps pictures |
 
 `TEST_MARIADB=mysql://…` runs the database tests on MariaDB too, as CI does.

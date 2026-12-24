@@ -17,6 +17,11 @@ export class Players {
 			.map((p) => ({ uuid: p.uuid, name: p.name, linked: Number(p.linked) }));
 	}
 
+	/** Every account connected before `at`. */
+	async connectedBefore(at: number, db: Db): Promise<string[]> {
+		return (await db.all<{ uuid: string }>(`SELECT uuid FROM ${this.core.t.minecraft} WHERE linked < ?`, [at])).map((p) => p.uuid);
+	}
+
 	async owner(uuid: string, db: Db = this.core.db): Promise<string | null> {
 		return (await db.get<{ user_id: string }>(`SELECT user_id FROM ${this.core.t.minecraft} WHERE uuid = ?`, [uuid]))?.user_id ?? null;
 	}
