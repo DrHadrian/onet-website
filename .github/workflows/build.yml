@@ -16,7 +16,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 6
+    services:
+      mariadb:
+        image: mariadb:12.3
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: onet
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
     env:
+      TEST_MARIADB: mysql://root:test@127.0.0.1:3306/onet
+      E2E_DATABASE: mysql://root:test@127.0.0.1:3306/onet
       SHOTS: shots
     steps:
       - uses: actions/checkout@v4

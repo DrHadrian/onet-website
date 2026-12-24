@@ -8,6 +8,9 @@
 	const lang = $derived(data.lang);
 	const path = $derived(page.url.pathname);
 	const links = $derived([{ href: '/', label: t(lang, 'nav.home'), current: path === '/' }]);
+	const account = $derived(data.me === null
+		? { href: `/login?next=${encodeURIComponent(path === '/' || path === '/login' ? '/me' : path + page.url.search)}`, label: t(lang, 'login.title'), current: path === '/login', look: 'person' as const }
+		: { href: '/me', label: t(lang, 'me.title'), current: path === '/me', look: 'head' as const, head: data.me.head });
 </script>
 
 <svelte:head>
@@ -18,6 +21,6 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
-<Shell {lang} mode={data.mode} {links} back={path + page.url.search} wide={path === '/' && page.status === 200}>
+<Shell {lang} mode={data.mode} {links} {account} back={path + page.url.search} wide={path === '/' && page.status === 200}>
 	{@render children()}
 </Shell>

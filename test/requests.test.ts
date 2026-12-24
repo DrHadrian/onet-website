@@ -52,6 +52,13 @@ test('language and colours: chosen, else the browser’s, nonsense ignored', () 
 test('settings: an empty one counts as not set, a wrong one says what to fix', () => {
 	assert.equal(readConfig({ ORIGIN: ' ' }).origin, null);
 	assert.equal(readConfig({ ORIGIN: 'https://o-net.live/' }).origin, LIVE);
-	assert.throws(() => readConfig({ ORIGIN: 'o-net.live' }), /ORIGIN must be/);
-	assert.throws(() => readConfig({ ORIGIN: 'https://o-net.live/site' }), /without a path/);
+	assert.equal(readConfig({}).discord, null, 'the site starts without Discord; only logging in is off');
+	assert.equal(readConfig({}).skins.head, 'https://api.mcheads.org/head/{uuid}/{size}/hat', 'the face with hat; /avatar/ would be a whole body');
+	const discord = { DISCORD_CLIENT_ID: '1', DISCORD_CLIENT_SECRET: 's' };
+	assert.equal(readConfig(discord).discord?.bot, null);
+	const wrong: [Record<string, string>, RegExp][] = [
+		[{ ORIGIN: 'o-net.live' }, /ORIGIN must be/], [{ ORIGIN: 'https://o-net.live/site' }, /without a path/], [{ OWNER_IDS: 'adrian' }, /OWNER_IDS/], [{ DISCORD_CLIENT_ID: '1' }, /DISCORD_CLIENT_SECRET must be set/],
+		[{ ...discord, DISCORD_BOT_TOKEN: 'x' }, /DISCORD_GUILD_ID must be set/], [{ TIME_ZONE: 'Berlin' }, /TIME_ZONE "Berlin"/], [{ DATABASE_URL: 'postgres://x' }, /DATABASE_URL must start/], [{ DATABASE_PREFIX: 'a-b;' }, /DATABASE_PREFIX/], [{ HEAD_URL: 'javascript:1' }, /HEAD_URL must start/]
+	];
+	for (const [env, message] of wrong) assert.throws(() => readConfig(env), message);
 });

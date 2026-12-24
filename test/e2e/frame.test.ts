@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { colours, BASE } from '../../src/lib/kit/colours.ts';
 import { lookOver, shot, Site } from './site.ts';
 
-const site = new Site(3211, { DEMO: '1' });
+const site = new Site(3211, { DEMO: '1', DATABASE_URL: 'sqlite::memory:' });
 before(() => site.start());
 after(async () => {
 	assert.ok(await site.stop(), 'the server stops when asked');
@@ -89,7 +89,7 @@ test('headers, other sites, and what link previews show', async () => {
 });
 
 test('an empty ORIGIN counts as not set, and /kit is only in the demo', async () => {
-	const other = new Site(3212, { ORIGIN: '' });
+	const other = new Site(3212, { ORIGIN: '', DATABASE_URL: 'sqlite::memory:' });
 	await other.start();
 	assert.equal((await fetch(`${other.base}/kit`)).status, 404);
 	assert.equal((await fetch(`${other.base}/prefs`, { method: 'POST', redirect: 'manual', headers: { origin: other.base, 'content-type': 'application/x-www-form-urlencoded' }, body: 'lang=de' })).status, 303);
