@@ -27,6 +27,20 @@ export function sameSite(request: Request, configured: string | null): boolean {
 }
 
 /** The Minecraft server signs its requests, the app and the proxy send a token. None of them has our cookies or an Origin. */
+/** A request's body, or null once it is larger than `max`. Counts what arrives, so a wrong or missing length header can't get around it. */
+export async function readBody(request: Request, max: number): Promise<Uint8Array | null> {
+	if (request.body === null) return new Uint8Array();
+	if (Number(request.headers.get('content-length') ?? 0) > max) return null;
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for await (const chunk of request.body as unknown as AsyncIterable<Uint8Array>) {
+		size += chunk.length;
+		if (size > max) return null;
+		chunks.push(chunk);
+	}
+	return Buffer.concat(chunks);
+}
+
 export const ownProof = (path: string): boolean => ['/api/server/', '/api/app/', '/api/network/'].some((start) => path.startsWith(start));
 
 /** A path on this site, for going back after a login or a setting; anything else becomes the start page. */
