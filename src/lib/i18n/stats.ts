@@ -120,7 +120,7 @@ export const stats = {
 	'stats.server.players': ['Players', 'Spieler'],
 
 	'stats.compare.title': ['Compare two players', 'Zwei Spieler vergleichen'],
-	'stats.compare.lede': ['Stat by stat, from the first player’s side: a green ▲ is ahead, a red ▼ behind. Stats like AFK time only say more or less.', 'Wert für Wert, aus Sicht des ersten Spielers: ein grünes ▲ liegt vorne, ein rotes ▼ hinten. Werte wie die AFK-Zeit zeigen nur mehr oder weniger.'],
+	'stats.compare.lede': ['Stat by stat, from the first player’s side: ▲ is ahead, ▼ is behind. Stats like AFK time only say more or less.', 'Wert für Wert, aus Sicht des ersten Spielers: ▲ liegt vorne, ▼ liegt hinten. Werte wie die AFK-Zeit zeigen nur mehr oder weniger.'],
 	'stats.compare.first': ['First player', 'Erster Spieler'],
 	'stats.compare.second': ['Second player', 'Zweiter Spieler'],
 	'stats.compare.button': ['Compare', 'Vergleichen'],
