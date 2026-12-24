@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { date, integer } from '#lib/format.ts';
+	import { day, integer } from '#lib/format.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { pick } from '#lib/lang.ts';
 	import Progress from '#lib/stats/Progress.svelte';
@@ -9,7 +9,7 @@
 	const lang = $derived(data.lang);
 	const label = (m: { names: Names; unit: Unit; value: number }) => `${pick(m.names, lang)}: ${statValue(m.unit, m.value, lang, data.unit)}`;
 	function state(goal: (typeof data.goals)[number]): string {
-		if (goal.reached !== null) return goal.reached === 0 ? t(lang, 'stats.reachedEarlier') : t(lang, 'stats.reachedOn', { date: date(goal.reached, lang, data.stats.timeZone) });
+		if (goal.reached !== null) return goal.reached === 0 ? t(lang, 'stats.reachedEarlier') : t(lang, 'stats.reachedOn', { date: day(goal.reached, lang, data.stats.timeZone) });
 		if (goal.total === null) return t(lang, 'stats.milestones.pending');
 		return t(lang, 'stats.progress', { value: statValue(goal.unit, goal.total, lang, data.unit), total: statValue(goal.unit, goal.value, lang, data.unit) });
 	}

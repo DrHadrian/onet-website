@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { date, dateTime, integer, percent } from '../src/lib/format.ts';
+import { day, moment, integer, percent } from '../src/lib/format.ts';
 import { distance, duration, hearts, idName, statValue } from '../src/lib/stats/values.ts';
 
 const NBSP = '\u00a0';
@@ -11,10 +11,10 @@ test('numbers and dates follow the language, dates also the time zone', () => {
 	assert.equal(integer(1204.9, 'de'), '1.204', 'cut off, not rounded');
 	assert.equal(percent(0.256, 'en'), '26%');
 	const late = Date.UTC(2026, 2, 1, 23, 30); // already 2 March in Berlin
-	assert.equal(date(late, 'en', 'Europe/Berlin'), '2 Mar 2026');
-	assert.equal(date(late, 'de', 'Europe/Berlin'), '02.03.2026');
-	assert.equal(date(late, 'en', 'UTC'), '1 Mar 2026');
-	assert.equal(dateTime(late, 'de', 'Europe/Berlin'), '02.03.2026, 00:30');
+	assert.equal(day(late, 'en', 'Europe/Berlin'), '2 Mar 2026');
+	assert.equal(day(late, 'de', 'Europe/Berlin'), '02.03.2026');
+	assert.equal(day(late, 'en', 'UTC'), '1 Mar 2026');
+	assert.equal(moment(late, 'de', 'Europe/Berlin'), '02.03.2026, 00:30');
 });
 test('durations show the two largest units, in the words of the game', () => {
 	assert.equal(duration((12 * 24 + 4) * HOUR + 59 * 60_000, 'en'), '12d 4h');

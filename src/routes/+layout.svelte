@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../styles/app.css';
 	import { page } from '$app/state';
-	import { dateTime } from '#lib/format.ts';
+	import { moment } from '#lib/format.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import Shell from '#lib/kit/Shell.svelte';
 
@@ -34,7 +34,7 @@
 	</fieldset>
 {/snippet}
 {#snippet statsTime()}
-	{#if stats && stats.published !== null}<p>{t(lang, 'stats.asOf', { date: dateTime(stats.published, lang, stats.timeZone) })}{#if stats.plugin}{' '}{t(lang, 'stats.plugin', { version: stats.plugin })}{/if}</p>{/if}
+	{#if stats && stats.published !== null}<p>{t(lang, 'stats.asOf', { date: moment(stats.published, lang, stats.timeZone) })}{#if stats.plugin}{' '}{t(lang, 'stats.plugin', { version: stats.plugin })}{/if}</p>{/if}
 {/snippet}
 
 <Shell {lang} mode={data.mode} {links} {account} back={path + page.url.search} wide={path === '/' && page.status === 200} display={stats && distances} footer={stats && statsTime}>

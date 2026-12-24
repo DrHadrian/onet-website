@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** A public profile: the player card, every stat by category, milestones and the full lists. */
-	import { date, dateTime, integer } from '#lib/format.ts';
+	import { day, moment, integer } from '#lib/format.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { pick, type Lang } from '#lib/lang.ts';
 	import type { Profile } from '#lib/server/stats/index.ts';
@@ -25,8 +25,8 @@
 			<a class="btn btn--quiet" href="/stats/compare?a={encodeURIComponent(player.name)}">{t(lang, 'stats.profile.compare')}</a>
 		</div>
 		<dl class="facts">
-			<div><dt>{t(lang, 'stats.profile.joined')}</dt><dd>{date(player.firstSeen, lang, timeZone)}</dd></div>
-			<div><dt>{t(lang, 'stats.profile.seen')}</dt><dd>{dateTime(player.lastSeen, lang, timeZone)}</dd></div>
+			<div><dt>{t(lang, 'stats.profile.joined')}</dt><dd>{day(player.firstSeen, lang, timeZone)}</dd></div>
+			<div><dt>{t(lang, 'stats.profile.seen')}</dt><dd>{moment(player.lastSeen, lang, timeZone)}</dd></div>
 			<div><dt>{t(lang, 'stats.profile.afk')}</dt><dd>{duration(player.afk, lang)}</dd></div>
 		</dl>
 		<dl class="figures">
@@ -99,7 +99,7 @@
 		<h3>{t(lang, 'stats.profile.reached')}</h3>
 		{#if profile.milestones.count > 0}
 			<ul class="milestones">
-				{#each profile.milestones.reached as m (m.id)}<Progress label={milestone(m)} note={m.at === 0 ? t(lang, 'stats.reachedEarlier') : t(lang, 'stats.reachedOn', { date: date(m.at, lang, timeZone) })} />{/each}
+				{#each profile.milestones.reached as m (m.id)}<Progress label={milestone(m)} note={m.at === 0 ? t(lang, 'stats.reachedEarlier') : t(lang, 'stats.reachedOn', { date: day(m.at, lang, timeZone) })} />{/each}
 			</ul>
 			{#if profile.milestones.count > profile.milestones.reached.length}<p class="note">{t(lang, 'stats.profile.latest', { shown: profile.milestones.reached.length, n: profile.milestones.count })}</p>{/if}
 		{:else}<p class="note">{t(lang, 'stats.profile.noneReached')}</p>{/if}
