@@ -114,6 +114,7 @@ Rights follow the Discord roles within five minutes. If Discord is down, the las
 | Accepted: answers, pictures, votes, comments | The form's setting (0 = until deleted); name, account and result stay for the whitelist |
 | Second accounts | Until the player gives them up or has no application any more; refused ones 30 days |
 | Blocked players | Discord id and name until unblocked, also after deleting the account |
+| Deleting the account | Everything goes, except: an accepted application on a whitelist form keeps the Minecraft account and the result, and allowed second accounts stay, under a made-up id instead of the Discord id, so the player stays on the whitelist |
 | Taken back | 7 days |
 | Unfinished forms and their pictures | 30 days after the last change |
 
