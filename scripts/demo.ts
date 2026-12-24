@@ -1,12 +1,17 @@
-/** Starts the built site with made-up data and pretend services, to click through: `npm run build`, then `npm run demo`. */
+/**
+ * Starts the built site with made-up data and pretend services, to click through: `npm run build`, then `npm run demo`.
+ * `npm run demo -- phone` also lets the other devices in your home network in.
+ */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { documents, play, STAR } from './demo-stats.ts';
 import { UNDO } from '../src/lib/server/applications/index.ts';
 import { readConfig } from '../src/lib/server/core/config.ts';
 import { Site } from '../src/lib/server/site.ts';
+import type { Content } from '../src/lib/server/content/index.ts';
+import type { User } from '../src/lib/server/core/accounts.ts';
 import { Fake, snowflake } from './fake.ts';
 import { Plugin } from './plugin.ts';
 
@@ -16,9 +21,18 @@ if (!existsSync('build/index.js')) {
 }
 const DAY = 86_400_000;
 const port = Number(process.env.PORT) || 3000;
+const phone = process.argv.includes('phone');
+/** This computer's address in the home network; not that of a virtual machine or a VPN. */
+const address = !phone ? 'localhost' : process.env.DEMO_ADDRESS ?? Object.entries(networkInterfaces()).filter(([name]) => !/vethernet|wsl|docker|virtual|vmware|vbox|tailscale|zerotier|^(tun|br-|veth)/i.test(name))
+	.flatMap(([, list]) => list ?? []).filter((a) => a.family === 'IPv4' && !a.internal).map((a) => a.address).sort((a, b) => Number(b.startsWith('192.168.')) - Number(a.startsWith('192.168.')))[0];
+if (address === undefined) {
+	console.error('This computer is in no network. Set DEMO_ADDRESS to its address, or leave out "phone".');
+	process.exit(1);
+}
+const host = phone ? '0.0.0.0' : '127.0.0.1';
 const fake = new Fake();
-// A fixed port, so a phone on a USB cable can reach the pretend Discord too.
-const services = await fake.start(port + 1).catch((error: Error) => { console.error(`Port ${port + 1} is needed for the pretend Discord: ${error.message}`); process.exit(1); });
+// A fixed port, so a phone can reach the pretend Discord too.
+const services = await fake.start(port + 1, host).catch((error: Error) => { console.error(`Port ${port + 1} is needed for the pretend Discord: ${error.message}`); process.exit(1); });
 const owner = snowflake(Date.now() - 2000 * DAY, 1);
 fake.users.set(owner, { id: owner, name: 'Adrian', roles: [], note: 'the owner' });
 const player = snowflake(Date.now() - 500 * DAY, 2);
@@ -26,10 +40,11 @@ fake.users.set(player, { id: player, name: 'Lune', roles: [], note: 'a player wh
 fake.accounts.set('Hollow', '6').set('Hollow_alt', '7');
 
 const folder = mkdtempSync(join(tmpdir(), 'onet-demo-'));
-const SITE = `http://localhost:${port}`;
+const SITE = `http://${address}:${port}`;
+const DISCORD = `http://${address}:${port + 1}`;
 const SECRET = 'only-for-the-demo-0123456789-abcdefghijklmnop';
 // Real heads for the demo's made-up players don't exist; the plain tiles show.
-const env = { ...process.env, ...fake.settings(services), ORIGIN: SITE, HOST: '127.0.0.1', PORT: String(port), DEMO: '1', DISCORD_INVITE: 'https://discord.com/invite/example', NETWORK_TOKEN: 'demo-network-token-0123456789abcdef', OWNER_IDS: owner, OSTATS_SECRET: SECRET, DATABASE_URL: `sqlite:${join(folder, 'demo.db')}`, DATABASE_PREFIX: '', DATA_DIR: folder };
+const env = { ...process.env, ...fake.settings(services), DISCORD_AUTHORIZE: `${DISCORD}/authorize`, ORIGIN: SITE, HOST: host, PORT: String(port), DEMO: '1', NETWORK_TOKEN: 'demo-network-token-0123456789abcdef', OWNER_IDS: owner, OSTATS_SECRET: SECRET, DATABASE_URL: `sqlite:${join(folder, 'demo.db')}`, DATABASE_PREFIX: '', DATA_DIR: folder };
 
 await fill();
 const site = spawn(process.execPath, ['start.mjs'], { env, stdio: 'inherit' });
@@ -45,7 +60,7 @@ async function gameServer(): Promise<void> {
 	setInterval(() => { play(plugin).catch((error: Error) => console.error('The pretend game server failed:', error.message)); }, 3_000);
 }
 await gameServer();
-console.log(`Open ${SITE}. Logging in asks who you want to be; nothing is sent to the real Discord.\n${services}/game-link does what a click on the link of /profile link does in the game, for ${STAR.name}.\nEvery player and number in the stats is made up. All parts of the kit are at ${SITE}/kit.`);
+console.log(`${phone ? `On this computer and on a phone in the same Wi-Fi: open ${SITE}. If Windows asks, allow private networks.` : `Open ${SITE}.`} Logging in asks who you want to be; nothing is sent to the real Discord.\n${DISCORD}/game-link does what a click on the link of /profile link does in the game, for ${STAR.name}.\nEvery player and number in the stats is made up. All parts of the kit are at ${SITE}/kit.`);
 
 /** Made-up data, written with the site's own logic. */
 async function fill(): Promise<void> {
@@ -78,5 +93,26 @@ async function fill(): Promise<void> {
 		clock += UNDO;
 		await area.whitelist.request(await login(id), 'Hollow_alt');
 	}
+	await texts(open.content!, await login(owner));
 	await open.core.db.close();
+}
+
+/** What staff would write under Content, so every page has something to show. None of it is a real rule or a real text. */
+async function texts(content: Content, user: User): Promise<void> {
+	const line = (en: string, de: string) => ({ en, de });
+	const parts: Parameters<Content['save']>[1][] = ['about', 'events', 'team', 'questions', 'rules', 'imprint', 'privacy', 'launch'];
+	const values: Record<string, unknown> = {
+		about: { title: line('What M4U is', 'Was M4U ist'), body: line('This text is only in the demo. Staff write the real one under Content.\n\n- close to vanilla\n- one world for everyone', 'Diesen Text gibt es nur in der Demo. Das Team schreibt den echten unter „Inhalte“.\n\n- nah an Vanilla\n- eine Welt für alle') },
+		events: { title: line('Seasons and events', 'Seasons und Events'), items: [{ title: line('Dragon Night', 'Dragon Night'), body: line('An example of an event.', 'Ein Beispiel für ein Event.'), day: '2027-10-31' }] },
+		team: { title: line('Team', 'Team'), items: ['Hollow', 'mossbeard', 'Opaline'].map((name) => ({ player: { name }, role: line('Developer', 'Entwicklung') })) },
+		questions: { title: line('Questions', 'Fragen'), items: [{ title: line('Can I play on Bedrock?', 'Kann ich mit Bedrock spielen?'), body: line('No, M4U is for Java Edition.', 'Nein, M4U ist für die Java Edition.') }] },
+		rules: { intro: line('These rules are only examples for the demo.', 'Diese Regeln sind nur Beispiele für die Demo.'), items: [
+			{ title: line('Be kind', 'Sei freundlich'), body: line('Talk to others the way you want them to talk to you.', 'Rede mit anderen so, wie du möchtest, dass sie mit dir reden.') },
+			{ title: line('No cheats', 'Keine Cheats'), body: line('Nothing that gives you an advantage others don’t have.', 'Nichts, was dir einen Vorteil gibt, den andere nicht haben.') },
+			{ title: line('Leave the builds of others alone', 'Lass die Bauwerke anderer in Ruhe'), body: line('Also when nobody seems to use them.', 'Auch wenn sie niemand zu nutzen scheint.') }
+		] },
+		imprint: { body: line('Only in the demo.', 'Nur in der Demo.') }, privacy: { body: line('Only in the demo.', 'Nur in der Demo.') },
+		launch: { at: '2027-06-01T18:00', discord: 'https://discord.com/invite/example', address: 'play.o-net.live' }
+	};
+	for (const id of parts) await content.save(user, id, 0, values[id]);
 }

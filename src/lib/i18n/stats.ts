@@ -14,6 +14,12 @@ export const stats = {
 	'stats.unit.blocks': ['Blocks', 'Blöcke'],
 	'stats.asOf': ['Stats as of {date}.', 'Stand der Werte: {date}.'],
 	'stats.plugin': ['From oStats {version}.', 'Aus oStats {version}.'],
+	'stats.before.note': ['M4U isn’t open yet. These numbers are from before the start.', 'M4U ist noch nicht gestartet. Diese Zahlen sind von vor dem Start.'],
+	'stats.before.body': ['Counting starts when M4U opens. Then you find everyone’s playtime, ranks and milestones here.', 'Gezählt wird ab dem Start von M4U. Dann findest du hier Spielzeit, Ränge und Meilensteine von allen.'],
+	'stats.before.what': ['What will be counted', 'Was gezählt wird'],
+	'stats.before.list': ['Playtime, combat, mining and building, travel, life on the server, exploring and shops.', 'Spielzeit, Kampf, Abbauen und Bauen, Unterwegs, Leben auf dem Server, Erkunden und Shops.'],
+	'stats.before.you': ['You decide who sees you', 'Du entscheidest, wer dich sieht'],
+	'stats.before.you.body': ['You can hide your profile, or leave the website’s stats completely: in the game with /profile, or under My account.', 'Du kannst dein Profil verbergen oder die Statistiken der Website ganz verlassen: im Spiel mit /profile oder unter Mein Konto.'],
 	'stats.nothing.title': ['No stats yet', 'Noch keine Statistiken'],
 	'stats.nothing.body': ['They show up here as soon as the game server sends them.', 'Hier stehen welche, sobald der Spielserver sie schickt.'],
 

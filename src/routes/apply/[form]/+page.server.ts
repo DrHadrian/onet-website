@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const { forms, sending, config } = area(locals, 'applications');
 	const form = await orError(forms.get('slug', params.form));
 	const { title, intro, keepDays, reapplyDays } = form.definition;
-	const about = { slug: form.slug, title, intro, version: form.version, keep: Math.max(keepDays.rejected, reapplyDays), invite: config.invite };
+	const about = { slug: form.slug, title, intro, version: form.version, keep: Math.max(keepDays.rejected, reapplyDays) };
 	if (locals.user === null) return { about, standing: { state: form.open ? 'login' as const : 'closed' as const }, fill: null };
 	const standing = await sending.standing(locals.user.id, form);
 	if (standing.state !== 'ok') return { about, standing, fill: null };

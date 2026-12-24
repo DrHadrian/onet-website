@@ -19,7 +19,7 @@
 	{#if staff}<p>{t(lang, 'staff.enter.body')} <a href={staff.href}>{t(lang, 'staff.enter')}</a></p>{/if}
 </section>
 
-{#if data.applications !== null}<Mine applications={data.applications} sent={data.sent} refused={refused('applications')} {lang} timeZone={data.timeZone} />{/if}
+{#if data.applications !== null}<Mine applications={data.applications} launch={data.launch} sent={data.sent} refused={refused('applications')} {lang} timeZone={data.timeZone} />{/if}
 <Accounts {...data.minecraft} moved={data.moved} connected={data.connected} loose={data.settings !== null} refused={refused('minecraft')} {lang} timeZone={data.timeZone} />
 {#if data.settings?.length}<Settings accounts={data.settings} refused={refused('settings')} {lang} />{/if}
 

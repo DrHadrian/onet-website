@@ -14,10 +14,12 @@
 	const links = $derived(staff ? staffPages(data.me?.rights ?? []).map(({ href, label }) => ({ href, label: t(lang, label), current: href === '/staff' ? path === href : path.startsWith(href) })) : [
 		{ href: '/', label: t(lang, 'nav.home'), current: path === '/' },
 		{ href: '/apply', label: t(lang, 'apply.nav'), current: path === '/apply' || path.startsWith('/apply/') },
-		{ href: '/stats', label: t(lang, 'stats.nav'), current: path === '/stats' || path.startsWith('/stats/') }
+		{ href: '/stats', label: t(lang, 'stats.nav'), current: path === '/stats' || path.startsWith('/stats/') },
+		{ href: '/rules', label: t(lang, 'nav.rules'), current: path === '/rules' }
 	]);
 	/** Only on the pages of the stats. */
 	const stats = $derived(page.data.stats as { published: number | null; plugin: string; timeZone: string } | undefined);
+	const more = $derived([...(data.launch.discord ? [{ href: data.launch.discord, label: t(lang, 'nav.discord') }] : []), { href: '/imprint', label: t(lang, 'nav.imprint') }, { href: '/privacy', label: t(lang, 'nav.privacy') }]);
 	const account = $derived(staff ? { href: '/', label: t(lang, 'staff.leave'), look: 'words' as const } : data.me === null
 		? { href: `/login?next=${encodeURIComponent(path === '/' || path === '/login' ? '/me' : path + page.url.search)}`, label: t(lang, 'login.title'), current: path === '/login', look: 'person' as const }
 		: { href: '/me', label: t(lang, 'me.title'), current: path === '/me', look: 'head' as const, head: data.me.head });
@@ -44,6 +46,6 @@
 	{#if stats && stats.published !== null}<p>{t(lang, 'stats.asOf', { date: moment(stats.published, lang, stats.timeZone) })}{#if stats.plugin}{' '}{t(lang, 'stats.plugin', { version: stats.plugin })}{/if}</p>{/if}
 {/snippet}
 
-<Shell {lang} mode={data.mode} {links} {account} back={path + page.url.search} wide={path === '/' && page.status === 200} display={stats && distances} footer={stats && statsTime}>
+<Shell {lang} mode={data.mode} {links} {more} {account} back={path + page.url.search} wide={path === '/' && page.status === 200} display={stats && distances} footer={stats && statsTime}>
 	{@render children()}
 </Shell>

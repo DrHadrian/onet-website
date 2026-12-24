@@ -9,9 +9,11 @@ import { join } from 'node:path';
 import type { Page } from 'playwright-core';
 import sharp from 'sharp';
 import { documents } from '../../scripts/demo-stats.ts';
+import { snowflake } from '../../scripts/fake.ts';
 import { Plugin, type Doc } from '../../scripts/plugin.ts';
 import { lookOver, shot, Site } from './site.ts';
 
+const OWNER = snowflake(Date.now() - 2000 * 86_400_000, 1);
 const SECRET = 'e2e-secret-0123456789-abcdefghijklmnop';
 const folder = mkdtempSync(join(tmpdir(), 'onet-stats-'));
 const database = (name: string) => ({ DATABASE_URL: process.env.E2E_DATABASE ?? `sqlite:${join(folder, `${name}.db`)}`, DATABASE_PREFIX: `s${name}${Date.now().toString(36)}_`, DATA_DIR: folder });
@@ -37,7 +39,12 @@ before(async () => {
 	[head, picture] = [await paint(48, 48), await paint(108, 240)];
 	await new Promise<void>((done) => { skins.listen(0, '127.0.0.1', done); });
 	const service = `http://127.0.0.1:${(skins.address() as AddressInfo).port}`;
-	site = new Site(3230, { ...database('full'), OSTATS_SECRET: SECRET, HEAD_URL: `${service}/head/{uuid}/{size}`, BODY_URL: `${service}/body/{uuid}` });
+	site = new Site(3230, { OWNER_IDS: OWNER, ...database('full'), OSTATS_SECRET: SECRET, HEAD_URL: `${service}/head/{uuid}/{size}`, BODY_URL: `${service}/body/{uuid}` });
+	// The server is open, so nothing says that counting hasn't started.
+	await site.prepare(async ({ core, content }) => {
+		const owner = (await core.accounts.session(await core.accounts.signIn({ id: OWNER, name: 'Adrian' }, 'en'), 'web'))!;
+		await content!.save(owner, 'launch', 0, { at: '2026-01-01T18:00', discord: '', address: '' });
+	});
 	await site.start();
 	plugin = new Plugin(site.base, SECRET);
 	await plugin.full(docs);
@@ -197,6 +204,19 @@ test('nobody finds a player the public documents don’t name', async () => {
 	assert.ok((await (await fetch(`${site.base}/heads/${uuid}/48`)).arrayBuffer()).byteLength < 100);
 });
 
+test('the start page shows the best of the week', async () => {
+	const page = await site.visitor({ viewport: { width: 390, height: 844 } });
+	await page.goto(site.base);
+	await page.getByRole('heading', { name: 'M4U is open' }).waitFor();
+	assert.ok(await page.locator('.leaders li').count() > 6);
+	assert.deepEqual(await lookOver(page), []);
+	await shot(page, 'home-week-phone');
+	await page.getByRole('link', { name: 'All stats' }).click();
+	await page.getByRole('heading', { name: 'Look up any player' }).waitFor();
+	assert.equal(await page.getByText('before the start').count(), 0);
+	await page.context().close();
+});
+
 test('the plugin needs no Origin but a signature; nothing else gets in', async () => {
 	assert.deepEqual(await plugin.poll(), []);
 	for (const endpoint of ['publish', 'poll']) {
@@ -218,6 +238,7 @@ test('before the first stats, with a single player, and behind a proxy with http
 	for (const path of ['/stats', '/stats/leaderboards', '/stats/milestones', '/stats/server', '/stats/compare', '/stats/search?q=a']) {
 		assert.equal((await page.goto(fresh.base + path))!.status(), 200, path);
 		await page.getByRole('heading', { name: 'No stats yet' }).waitFor();
+		await page.getByText('Counting starts when M4U opens.').waitFor();
 	}
 	assert.equal(await page.title(), 'No stats yet: o-net');
 	assert.equal(await page.getByText('Stats as of').count(), 0);
@@ -232,6 +253,8 @@ test('before the first stats, with a single player, and behind a proxy with http
 	for (const [visitor, name] of [[page, 'one'], [phone, 'one-phone']] as const) {
 		await lookAtAll(visitor, fresh.base, name, { start: '/stats', board: '/stats/leaderboards/playtime.active', 'board-empty': '/stats/leaderboards/playtime.active?period=month', profile: '/stats/players/Only_one', milestones: '/stats/milestones', server: '/stats/server' });
 	}
+	await page.goto(`${fresh.base}/stats`);
+	await page.getByText('These numbers are from before the start.').waitFor();
 	assert.ok(await fresh.stop());
 	assert.deepEqual(fresh.problems, []);
 });

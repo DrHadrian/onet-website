@@ -83,7 +83,7 @@ test('settings: rights for roles, connections, the log', async () => {
 	const nav = page.getByRole('navigation', { name: 'Main' });
 	await nav.getByRole('link', { name: 'Settings' }).click();
 	await page.getByRole('heading', { name: 'Who can do what' }).waitFor();
-	assert.deepEqual(await nav.getByRole('link').allTextContents(), ['Applications', 'Forms', 'Settings']);
+	assert.deepEqual(await nav.getByRole('link').allTextContents(), ['Applications', 'Forms', 'Content', 'Settings']);
 	assert.equal(await page.getByRole('link', { name: 'To website' }).getAttribute('href'), '/');
 	await page.getByLabel('Moderator: Decide').check();
 	await page.getByLabel('Supporter: Edit content').check();

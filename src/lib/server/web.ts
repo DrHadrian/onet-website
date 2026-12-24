@@ -2,7 +2,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Right, User } from './core/accounts.ts';
 import { Refused } from './core/errors.ts';
-import type { Site } from './site.ts';
+import type { Content, Published } from './content/index.ts';
+import { published, type Site } from './site.ts';
 
 export const SESSION = 'onet_session';
 
@@ -13,7 +14,7 @@ export function ready(locals: App.Locals): Site {
 }
 
 /** An area, or the same page while it is off. */
-export function area<Name extends 'stats' | 'applications'>(locals: App.Locals, name: Name): NonNullable<Site[Name]> {
+export function area<Name extends 'stats' | 'applications' | 'content'>(locals: App.Locals, name: Name): NonNullable<Site[Name]> {
 	return ready(locals)[name] ?? error(503, 'generic');
 }
 
@@ -53,4 +54,15 @@ export async function orFail<T>(work: () => Promise<T>) {
 export function text(form: FormData, name: string, max = 5000): string {
 	const value = form.get(name);
 	return typeof value === 'string' ? value.slice(0, max) : '';
+}
+
+/** The texts for a page. `?preview` adds the unsaved changes of whoever may edit them. */
+export async function contentFor(locals: App.Locals, url: URL): Promise<{ preview: boolean; content: Published }> {
+	const preview = url.searchParams.has('preview') && locals.user !== null && locals.user.rights.includes('content');
+	return { preview, content: await published(locals.site, locals.config, preview ? locals.user : null) };
+}
+
+export function contentEditor(locals: App.Locals, url: URL): { user: User; content: Content } {
+	const user = staff(locals, url, 'content');
+	return { user, content: area(locals, 'content') };
 }

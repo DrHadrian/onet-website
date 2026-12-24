@@ -7,7 +7,7 @@
 	import Answers from './Answers.svelte';
 
 	/** "My applications" in My account. `sent`: one was sent just now. */
-	let { applications, sent, refused, lang, timeZone }: { applications: OwnApplication[]; sent: boolean; refused: string | null; lang: Lang; timeZone: string } = $props();
+	let { applications, launch, sent, refused, lang, timeZone }: { applications: OwnApplication[]; launch: { open: boolean; address: string }; sent: boolean; refused: string | null; lang: Lang; timeZone: string } = $props();
 </script>
 
 <section class="section mine" id="applications">
@@ -25,7 +25,7 @@
 						<div><h3 class="mine__title">{pick(application.title, lang)}</h3><p class="note">{t(lang, 'mine.sent', { date: day(application.created, lang, timeZone) })}</p></div>
 						<span class="verdict verdict--{application.status}">{t(lang, `status.${application.status}`)}</span>
 					</div>
-					<p>{t(lang, `mine.${application.status}.body`)}</p>
+					<p>{application.status === 'accepted' && launch.open ? t(lang, launch.address ? 'mine.accepted.address' : 'mine.accepted.open', { address: launch.address }) : t(lang, `mine.${application.status}.body`)}</p>
 					{#if application.reason || application.message}
 						<dl class="answers">
 							{#if application.reason}<div><dt>{t(lang, 'mine.reason')}</dt><dd>{pick(application.reason, lang)}</dd></div>{/if}

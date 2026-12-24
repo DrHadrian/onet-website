@@ -7,6 +7,7 @@ export interface StaffPage { href: string; label: TextKey; /** One of these is e
 const PAGES: StaffPage[] = [
 	{ href: '/staff', label: 'staff.applications', rights: ['view'] },
 	{ href: '/staff/forms', label: 'staff.forms', rights: ['forms'] },
+	{ href: '/staff/content', label: 'content.title', rights: ['content'] },
 	{ href: '/staff/settings', label: 'staff.settings', rights: ['decide', 'settings'] }
 ];
 

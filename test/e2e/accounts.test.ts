@@ -24,7 +24,7 @@ before(async () => {
 	for (const [id, name] of [[PLAYER, 'Lune'], [OTHER, 'Kite'], [OWNER, 'Adrian']]) fake.users.set(id, { id, name, roles: [] });
 	site = new Site(3245, { ...fake.settings(services), DATABASE_URL: process.env.E2E_DATABASE ?? `sqlite:${join(folder, 'e2e.db')}`, DATABASE_PREFIX: `e${Date.now().toString(36)}a_`, DATA_DIR: folder, OSTATS_SECRET: SECRET, OWNER_IDS: OWNER });
 	// Someone who may play already, so they can ask for a second account.
-	await site.prepare(async ({ core, applications }) => {
+	await site.prepare(async ({ core, applications, content }) => {
 		const { forms, sending, review, t } = applications!;
 		const as = async (id: string) => (await core.accounts.session(await core.accounts.signIn(fake.users.get(id)!, 'en'), 'web'))!;
 		const { id } = (await forms.all())[0];
@@ -33,6 +33,7 @@ before(async () => {
 		await sending.saveDraft(PLAYER, form, { minecraft: 'Lunevik', age: 20, plans: 'Build a harbour town with two friends. We want shops at the docks.', before: 'no', banned: 'no', agree: true });
 		await review.vote(await as(OWNER), await sending.send(await as(PLAYER), form), 'accept');
 		await core.db.run(`UPDATE ${t.applications} SET effective_at = ?`, [Date.now() - 1]);
+		await content!.save(await as(OWNER), 'launch', 0, { at: '2026-01-01T18:00', discord: '', address: 'play.o-net.live' });
 		await core.db.run(`DELETE FROM ${core.t.jobs}`);
 	});
 	await site.start();
@@ -116,6 +117,7 @@ test('an account that belongs to someone else: a warning first, and they are tol
 test('asking for a second account, and taking it back; also without scripts', async () => {
 	const page = await site.person(fake, PLAYER);
 	await page.getByText('Can play on the network').waitFor();
+	await page.getByText('You can join now: play.o-net.live').waitFor();
 	const ask = async (name: string) => {
 		if (!await page.getByLabel('Name of the Minecraft account').isVisible()) await page.locator('summary', { hasText: 'Ask for a second account' }).click();
 		await page.getByLabel('Name of the Minecraft account').fill(name);

@@ -17,9 +17,10 @@ const picture = join(folder, 'harbour.jpg');
 const fake = new Fake();
 let site: Site;
 
-async function openForm(logic: Logic): Promise<void> {
+async function prepare(logic: Logic): Promise<void> {
 	const owner = (await logic.core.accounts.session(await logic.core.accounts.signIn({ id: OWNER, name: 'Adrian' }, 'en'), 'web'))!;
 	await logic.applications!.forms.open(owner, (await logic.applications!.forms.all())[0].id, true);
+	await logic.content!.save(owner, 'launch', 0, { at: '', discord: 'https://discord.example/onet', address: '' });
 }
 
 before(async () => {
@@ -29,9 +30,9 @@ before(async () => {
 	writeFileSync(join(folder, 'notes.png'), 'this is not a picture');
 	site = new Site(3240, {
 		...fake.settings(services), DATABASE_URL: process.env.E2E_DATABASE ?? `sqlite:${join(folder, 'e2e.db')}`, DATABASE_PREFIX: `e${Date.now().toString(36)}a_`, DATA_DIR: folder,
-		OWNER_IDS: OWNER, DISCORD_INVITE: 'https://discord.example/onet'
+		OWNER_IDS: OWNER
 	});
-	await site.prepare(openForm);
+	await site.prepare(prepare);
 	await site.start();
 });
 after(async () => {
@@ -51,7 +52,7 @@ test('/apply says how to get in and shows what is open', async () => {
 	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Apply' }).click();
 	await page.getByRole('heading', { name: 'Apply to o-net' }).waitFor();
 	assert.equal(await page.locator('.numbered > li').count(), 3);
-	assert.equal(await page.getByRole('link', { name: 'Join Discord' }).getAttribute('href'), 'https://discord.example/onet');
+	assert.equal(await page.getByRole('link', { name: 'Join the Discord' }).getAttribute('href'), 'https://discord.example/onet');
 	await everyLook(page, 'apply');
 	await page.getByRole('link', { name: 'Apply: Join M4U' }).click();
 	await page.getByRole('link', { name: 'Log in to apply' }).waitFor();
@@ -70,7 +71,7 @@ test('nothing is open: /apply says so, and there is no invite to show', async ()
 	const page = await closed.visitor();
 	await page.goto(`${closed.base}/apply`);
 	await page.getByRole('heading', { name: 'No applications are open at the moment' }).waitFor();
-	assert.equal(await page.getByRole('link', { name: 'Join Discord' }).count(), 0);
+	assert.equal(await page.getByRole('link', { name: 'Join the Discord' }).count(), 0);
 	await everyLook(page, 'apply-none');
 	await page.goto(`${closed.base}/apply/smp`);
 	await page.getByRole('heading', { name: 'This form is closed at the moment' }).waitFor();
@@ -206,7 +207,7 @@ test('who isn’t on our Discord joins first; if Discord is away, it goes later.
 	const send = page.getByRole('button', { name: 'Send application' });
 	await send.click();
 	await page.getByRole('alert').getByText('Join our Discord first, then send it. Your answers are saved.').waitFor();
-	assert.equal(await page.getByRole('alert').getByRole('link', { name: 'Join Discord' }).getAttribute('href'), 'https://discord.example/onet');
+	assert.equal(await page.getByRole('alert').getByRole('link', { name: 'Join the Discord' }).getAttribute('href'), 'https://discord.example/onet');
 	await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'alert');
 	assert.deepEqual(await lookOver(page), []);
 	await shot(page, 'form-not-member');

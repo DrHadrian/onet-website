@@ -1,0 +1,19 @@
+/* ---------------------------------------------------------------- longer texts staff wrote (Rich.svelte) */
+.prose { display: grid; gap: var(--space-md); min-width: 0; overflow-wrap: break-word; }
+.prose h2 { margin-top: var(--space-lg); }
+.prose h2:first-child { margin-top: 0; }
+.prose p { white-space: pre-line; }
+.prose ul { margin: 0; padding-inline-start: 1.2em; max-width: 65ch; display: grid; gap: var(--space-2xs); }
+
+/* ---------------------------------------------------------------- the editor: its list beside the fields */
+.edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--space-2xl); align-items: start; margin-top: var(--space-xl); }
+.edit--one { grid-template-columns: minmax(0, 56rem); }
+.edit__fields { scroll-margin-top: calc(var(--bar-height) + var(--space-md)); }
+.edit__list > li { padding-inline: var(--space-sm); }
+.edit__list > li[aria-current="true"] { background: var(--color-paper-3); }
+.edit__name { display: grid; gap: var(--space-3xs); flex: 1 1 8rem; min-width: 0; }
+.edit__name h2 { font-size: var(--text-md); }
+/* a fieldset has a frame of its own that .record does not expect */
+.edit__entry { border-width: var(--rule-hair) 0 0; margin: 0; padding-inline: 0; min-width: 0; }
+.edit__picture { width: auto; max-height: 180px; border-radius: var(--radius-card); }
+@media (max-width: 60rem) { .edit { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } }

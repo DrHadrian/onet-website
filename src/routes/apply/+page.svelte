@@ -1,10 +1,9 @@
 <script lang="ts">
-	import Steps from '#lib/components/applications/Steps.svelte';
+	import JoinSteps from '#lib/components/JoinSteps.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import { pick } from '#lib/lang.ts';
 	let { data } = $props();
 	const lang = $derived(data.lang);
-	const steps = $derived((['apply.step1', 'apply.step2', 'apply.step3'] as const).map((key) => ({ title: t(lang, key), text: t(lang, `${key}.body`) })));
 </script>
 
 <svelte:head><title>{t(lang, 'apply.title')}</title><meta name="description" content={t(lang, 'apply.lede')} /></svelte:head>
@@ -12,7 +11,7 @@
 
 <section class="half">
 	<h2>{t(lang, 'apply.how')}</h2>
-	<Steps {steps} invite={data.invite} {lang} />
+	<JoinSteps steps={data.steps} discord={data.launch.discord} {lang} />
 </section>
 
 <section class="section">

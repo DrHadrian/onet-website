@@ -98,10 +98,10 @@ export class Applications implements Area {
 	}
 
 	async health(): Promise<Health[]> {
-		const { firebase, networkToken, invite } = this.config;
+		const { firebase, networkToken } = this.config;
 		return [
 			{ name: 'push', state: firebase === null ? 'off' : await this.pushConfig() === null ? 'bad' : 'ok' },
-			{ name: 'whitelist', state: networkToken === null ? 'off' : 'ok' }, { name: 'invite', state: invite === null ? 'off' : 'ok' }
+			{ name: 'whitelist', state: networkToken === null ? 'off' : 'ok' }
 		];
 	}
 }
