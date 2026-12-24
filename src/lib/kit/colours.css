@@ -1,0 +1,74 @@
+/* Written by `npm run colours` from src/lib/kit/colours.ts. Never edit it by hand. */
+:root {
+	--color-paper: #f7f8fa;
+	--color-paper-2: #eeeff2;
+	--color-paper-3: #e4e5e9;
+	--color-ink: #181a21;
+	--color-ink-2: #404249;
+	--color-muted: #64666c;
+	--color-rule: #d4d6da;
+	--color-accent: #d32e5e;
+	--color-accent-hover: #c11550;
+	--color-accent-ink: #ffffff;
+	--color-accent-text: #c51b53;
+	--color-focus: #c51b53;
+	--color-flag: #4e3a03;
+	--color-gold: #f2c14e;
+	--color-gold-ink: #0d0f15;
+	--color-success: #106941;
+	--color-error: #9e3703;
+	--color-chart-1: #84253d;
+	--color-chart-2: #b64b62;
+	--color-chart-3: #de7d8e;
+	--color-chart-4: #f1b5bd;
+}
+
+[data-mode="dark"] {
+	--color-paper: #0e0f12;
+	--color-paper-2: #151619;
+	--color-paper-3: #1e1f23;
+	--color-ink: #eaebef;
+	--color-ink-2: #babdc6;
+	--color-muted: #909298;
+	--color-rule: #2f3035;
+	--color-accent: #f2798f;
+	--color-accent-hover: #fe8da0;
+	--color-accent-ink: #090b10;
+	--color-accent-text: #f2798f;
+	--color-focus: #f2798f;
+	--color-flag: #d0a43a;
+	--color-gold: #f2c14e;
+	--color-gold-ink: #090b10;
+	--color-success: #74d3b3;
+	--color-error: #ffa474;
+	--color-chart-1: #feb8c2;
+	--color-chart-2: #ee7c91;
+	--color-chart-3: #bc5f70;
+	--color-chart-4: #7a474f;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-mode]) {
+		--color-paper: #0e0f12;
+		--color-paper-2: #151619;
+		--color-paper-3: #1e1f23;
+		--color-ink: #eaebef;
+		--color-ink-2: #babdc6;
+		--color-muted: #909298;
+		--color-rule: #2f3035;
+		--color-accent: #f2798f;
+		--color-accent-hover: #fe8da0;
+		--color-accent-ink: #090b10;
+		--color-accent-text: #f2798f;
+		--color-focus: #f2798f;
+		--color-flag: #d0a43a;
+		--color-gold: #f2c14e;
+		--color-gold-ink: #090b10;
+		--color-success: #74d3b3;
+		--color-error: #ffa474;
+		--color-chart-1: #feb8c2;
+		--color-chart-2: #ee7c91;
+		--color-chart-3: #bc5f70;
+		--color-chart-4: #7a474f;
+	}
+}

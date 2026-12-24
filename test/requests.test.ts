@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readConfig } from '../src/lib/server/core/config.ts';
+import { cookieOptions, headers, localPath, ownProof, readPrefs, sameSite, writePrefs } from '../src/lib/server/core/requests.ts';
+
+const LIVE = 'https://o-net.live';
+const request = (method: string, given: Record<string, string> = {}) => new Request('http://localhost:3000/me', { method, headers: { host: 'localhost:3000', ...given } });
+
+test('with ORIGIN set, only exactly that address may change something', () => {
+	for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+		assert.equal(sameSite(request(method, { origin: LIVE }), LIVE), true, method);
+		for (const origin of ['http://o-net.live', 'https://o-net.live.evil.example', 'https://apply.o-net.live', 'http://localhost:3000', 'null', 'nonsense']) assert.equal(sameSite(request(method, { origin }), LIVE), false, `${method} from ${origin}`);
+		assert.equal(sameSite(request(method), LIVE), false, `${method} without Origin`);
+		assert.equal(sameSite(request(method, { 'content-type': 'text/plain' }), null), false, `${method} without Origin while testing`);
+	}
+	assert.equal(sameSite(request('GET'), LIVE), true);
+	assert.equal(sameSite(request('HEAD'), LIVE), true);
+});
+test('without ORIGIN, the address in the browser counts', () => {
+	assert.equal(sameSite(request('POST', { origin: 'http://localhost:3000' }), null), true);
+	assert.equal(sameSite(request('POST', { origin: 'http://192.168.178.20:3000', host: '192.168.178.20:3000' }), null), true);
+	assert.equal(sameSite(request('POST', { origin: 'http://localhost:3001' }), null), false);
+});
+test('only interfaces with their own proof skip that check', () => {
+	for (const path of ['/api/server/publish', '/api/server/poll', '/api/app/v1/me', '/api/network/accepted']) assert.equal(ownProof(path), true, path);
+	for (const path of ['/', '/me', '/api/server', '/api/serverx/publish', '/api/stats/search', '/x/api/server/poll', new URL('http://x/api/server/%2e%2e/%2e%2e/me').pathname]) assert.equal(ownProof(path), false, path);
+});
+test('going back never leaves the site', () => {
+	assert.equal(localPath('/stats?x=1'), '/stats?x=1');
+	for (const path of ['//evil.example', 'https://evil.example', '/\\evil.example', '/\t/evil.example', 'x', '', null, 5, '/' + 'x'.repeat(600)]) assert.equal(localPath(path), '/', String(path));
+});
+test('cookies are for this site only, and Secure with https', () => {
+	assert.deepEqual(cookieOptions(LIVE, 60), { path: '/', httpOnly: true, sameSite: 'lax', secure: true, maxAge: 60 });
+	assert.equal(cookieOptions(null, 60).secure, false);
+	assert.equal(headers(LIVE)['Strict-Transport-Security'], 'max-age=31536000');
+	assert.equal(headers('http://localhost:3000')['Strict-Transport-Security'], undefined);
+	assert.equal(headers(null)['Strict-Transport-Security'], undefined);
+});
+test('language and colours: chosen, else the browser’s, nonsense ignored', () => {
+	const jar = new Map<string, string>();
+	const cookies = { get: (n: string) => jar.get(n), set: (n: string, v: string) => void jar.set(n, v), delete: (n: string) => void jar.delete(n) };
+	const form = (values: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(values)) f.set(k, v); return f; };
+	assert.deepEqual(readPrefs(cookies, 'de-DE,de;q=0.9'), { lang: 'de', mode: null });
+	assert.deepEqual(readPrefs(cookies, null), { lang: 'en', mode: null });
+	writePrefs(cookies, form({ lang: 'en', mode: 'dark' }), null);
+	assert.deepEqual(readPrefs(cookies, 'de'), { lang: 'en', mode: 'dark' });
+	writePrefs(cookies, form({ lang: 'fr', mode: 'pink' }), null);
+	assert.deepEqual(readPrefs(cookies, 'de'), { lang: 'en', mode: 'dark' });
+	writePrefs(cookies, form({ mode: 'system' }), null);
+	assert.equal(readPrefs(cookies, 'de').mode, null);
+});
+test('settings: an empty one counts as not set, a wrong one says what to fix', () => {
+	assert.equal(readConfig({ ORIGIN: ' ' }).origin, null);
+	assert.equal(readConfig({ ORIGIN: 'https://o-net.live/' }).origin, LIVE);
+	assert.throws(() => readConfig({ ORIGIN: 'o-net.live' }), /ORIGIN must be/);
+	assert.throws(() => readConfig({ ORIGIN: 'https://o-net.live/site' }), /without a path/);
+});
