@@ -1,6 +1,7 @@
 /** The stats behind the pages: what the oStats plugin sends, links from the game, settings, and what belongs to whom. */
 import { beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { documents, play, STAR } from '../scripts/demo-stats.ts';
 import { Plugin, type Doc } from '../scripts/plugin.ts';
 import type { Endpoint } from '../src/lib/server/stats/endpoint.ts';
 import { pages, type Stats } from '../src/lib/server/stats/index.ts';
@@ -252,6 +253,21 @@ for (const backend of BACKENDS) describe(`stats on ${backend.name}`, () => {
 		await plugin.poll();
 		await plugin.post('poll', { protocol: 1, ack: [{ id: first.id, result: 'rejected' }] });
 		assert.equal((await stats.account(STEVE.uuid)).refused, null);
+	});
+
+	it('the demo’s game server applies changes and unlinking', async () => {
+		const user = await w.as(PLAYER);
+		await plugin.full(documents());
+		await stats.useLink(plugin.link(STAR), user.id);
+		await stats.change(user.id, STAR.uuid, 'distance-unit', 'blocks');
+		await play(plugin);
+		const after = await stats.account(STAR.uuid);
+		assert.deepEqual([after.current['distance-unit'], after.online], ['blocks', true]);
+		await play(plugin);
+		assert.deepEqual((await stats.account(STAR.uuid)).waiting, {});
+		await stats.unlink(user.id, STAR.uuid);
+		await play(plugin);
+		assert.equal((await stats.account(STAR.uuid)).arrived, false);
 	});
 
 	it('only the owner changes something, only what the server offers', async () => {
