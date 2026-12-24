@@ -37,8 +37,7 @@ const owner = snowflake(Date.now() - 2000 * DAY, 1);
 fake.users.set(owner, { id: owner, name: 'Adrian', roles: [], note: 'the owner' });
 const player = snowflake(Date.now() - 500 * DAY, 2);
 fake.users.set(player, { id: player, name: 'Lune', roles: [], note: 'a player who hasn’t applied' });
-const { mojang, skins } = readConfig({});
-fake.real = { mojang, ...skins };
+fake.accounts.set('Hollow', '6').set('Hollow_alt', '7');
 
 const folder = mkdtempSync(join(tmpdir(), 'onet-demo-'));
 const SITE = `http://${address}:${port}`;
@@ -48,6 +47,9 @@ const SECRET = 'only-for-the-demo-0123456789-abcdefghijklmnop';
 const env = { ...process.env, ...fake.settings(services), DISCORD_AUTHORIZE: `${DISCORD}/authorize`, ORIGIN: SITE, HOST: host, PORT: String(port), DEMO: '1', NETWORK_TOKEN: 'demo-network-token-0123456789abcdef', OWNER_IDS: owner, OSTATS_SECRET: SECRET, DATABASE_URL: `sqlite:${join(folder, 'demo.db')}`, DATABASE_PREFIX: '', DATA_DIR: folder };
 
 await fill();
+// Only now: filling the demo needs nothing but its own made-up players.
+const { mojang, skins } = readConfig({});
+fake.real = { mojang, ...skins };
 const site = spawn(process.execPath, ['start.mjs'], { env, stdio: 'inherit' });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => site.kill());
 site.on('exit', (code) => { fake.stop(); rmSync(folder, { recursive: true, force: true }); process.exit(code ?? 0); });

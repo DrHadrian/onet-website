@@ -44,6 +44,12 @@ jobs:
         timeout-minutes: 6
       - name: Known security problems in packages that ship
         run: npm audit --omit=dev --audit-level=high
+      - name: The demo starts
+        run: |
+          npm run demo &
+          for i in $(seq 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          curl -sf http://localhost:3000/ | grep -q Hollow
+          pkill -f scripts/demo.ts
       - name: The container starts, answers and stops
         run: |
           docker build -q -t onet-website .
