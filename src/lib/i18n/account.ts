@@ -16,6 +16,6 @@ export const account = {
 	'me.data.body': ['The file has everything this website keeps about you.', 'In der Datei steht alles, was diese Website über dich speichert.'],
 	'me.data.get': ['Download my data', 'Meine Daten herunterladen'],
 	'me.delete': ['Delete my account', 'Mein Konto löschen'],
-	'me.delete.body': ['This deletes your account here and everything that belongs to it. It can’t be undone.', 'Das löscht dein Konto hier und alles, was dazugehört. Es lässt sich nicht rückgängig machen.'],
+	'me.delete.body': ['This deletes your account here and everything that belongs to it, also your applications. If you were accepted, your Minecraft accounts come off the whitelist and you have to apply again. It can’t be undone.', 'Das löscht dein Konto hier und alles, was dazugehört, auch deine Bewerbungen. Wenn du angenommen warst, kommen deine Minecraft-Accounts von der Whitelist und du musst dich neu bewerben. Es lässt sich nicht rückgängig machen.'],
 	'me.delete.sure': ['Yes, delete everything', 'Ja, alles löschen']
 } as const;
