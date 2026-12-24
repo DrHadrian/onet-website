@@ -24,9 +24,10 @@ export class Jobs {
 		await db.run(`INSERT INTO ${this.core.t.jobs} (kind, subject, payload, due, attempts, state) VALUES (?, ?, ?, ?, 0, 'open')`, [kind, subject, JSON.stringify(payload), due]);
 	}
 
-	/** Forgets the jobs about something: only the waiting ones, or all of them. */
-	async cancel(db: Db, subject: string, which: 'open' | 'all' = 'open'): Promise<void> {
-		await db.run(`DELETE FROM ${this.core.t.jobs} WHERE subject = ?${which === 'open' ? " AND state = 'open'" : ''}`, [subject]);
+	/** Forgets the jobs about something: only the waiting ones, or all of them; only these kinds, or every kind. */
+	async cancel(db: Db, subject: string, which: 'open' | 'all' = 'open', kinds: string[] = []): Promise<void> {
+		const only = `${which === 'open' ? " AND state = 'open'" : ''}${kinds.length > 0 ? ` AND kind IN (${kinds.map(() => '?').join(', ')})` : ''}`;
+		await db.run(`DELETE FROM ${this.core.t.jobs} WHERE subject = ?${only}`, [subject, ...kinds]);
 	}
 
 	/** Jobs about something that failed for good, so staff can see it. */

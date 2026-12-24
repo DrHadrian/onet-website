@@ -1,8 +1,10 @@
 <script lang="ts">
 	import Mine from '#lib/components/applications/Mine.svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { staffPages } from '#lib/staff.ts';
 	let { data, form } = $props();
 	const lang = $derived(data.lang);
+	const staff = $derived(staffPages(data.me?.rights ?? [])[0]);
 </script>
 
 <svelte:head><title>{t(lang, 'me.title')}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
@@ -11,6 +13,7 @@
 	<h1>{t(lang, 'me.title')}</h1>
 	<div class="split"><p class="lede">{t(lang, 'me.who', { name: data.name })}</p>
 		<form method="POST" action="/logout"><button class="btn btn--quiet" type="submit">{t(lang, 'me.logout')}</button></form></div>
+	{#if staff}<p>{t(lang, 'staff.enter.body')} <a href={staff.href}>{t(lang, 'staff.enter')}</a></p>{/if}
 </section>
 
 {#if data.applications !== null}<Mine applications={data.applications} sent={data.sent} refused={(form && 'refused' in form ? form.refused : null) ?? null} {lang} timeZone={data.timeZone} />{/if}

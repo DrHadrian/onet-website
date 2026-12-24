@@ -9,9 +9,11 @@ import { lock, upsert } from '../core/schema.ts';
 import { allFields, appliedRules, askedAnswers, problems, visibleFields, type Answers, type Facts, type FormDefinition, type Problem } from '../../applications/form.ts';
 import type { Text } from '../../lang.ts';
 import { shownAnswers, type ShownAnswer } from './answers.ts';
+import type { Blocks } from './blocks.ts';
 import type { Form } from './forms.ts';
 import { CHECK_NAME, SHARED, UNCHECKED, type Names } from './names.ts';
 import type { Pictures } from './pictures.ts';
+import { PUSH } from './pushes.ts';
 import type { ApplicationRow, Status, Tables } from './tables.ts';
 
 const MINUTE = 60_000;
@@ -20,7 +22,7 @@ const DAY = 86_400_000;
 const WITHDRAWN_LIFE = 7 * DAY;
 
 /** Whether the player may send a form now; if not, why. */
-export type Standing = { state: 'ok' | 'closed' } | { state: 'active'; id: string } | { state: 'wait'; until: number };
+export type Standing = { state: 'ok' | 'closed' | 'blocked' } | { state: 'active'; id: string } | { state: 'wait'; until: number };
 export interface OwnApplication { id: string; formId: string; title: Text; status: Status; created: number; decided: number | null; reason: Text | null; message: string | null; reapplyAt: number | null; answers: ShownAnswer[] }
 
 export class Sending {
@@ -28,7 +30,14 @@ export class Sending {
 	private readonly t: Tables;
 	private readonly pictures: Pictures;
 	private readonly names: Names;
-	constructor(core: Core, t: Tables, pictures: Pictures, names: Names) { this.core = core; this.t = t; this.pictures = pictures; this.names = names; }
+	private readonly blocks: Blocks;
+	constructor(core: Core, t: Tables, parts: { pictures: Pictures; names: Names; blocks: Blocks }) {
+		this.core = core;
+		this.t = t;
+		this.pictures = parts.pictures;
+		this.names = parts.names;
+		this.blocks = parts.blocks;
+	}
 
 	async facts(userId: string, formId: string): Promise<Facts> {
 		const row = await this.core.db.get<{ n: number | null }>(`SELECT MAX(attempt) AS n FROM ${this.t.applications} WHERE user_id = ? AND form_id = ?`, [userId, formId]);
@@ -41,6 +50,7 @@ export class Sending {
 		const last = await db.get<ApplicationRow>(`SELECT * FROM ${this.t.applications} WHERE user_id = ? AND form_id = ? AND status <> 'withdrawn' ORDER BY created DESC LIMIT 1`, [userId, form.id]);
 		if (last !== undefined && (last.active !== null || Number(last.effective_at ?? 0) > now)) return { state: 'active', id: last.id };
 		if (!form.open) return { state: 'closed' };
+		if (await this.blocks.has(userId)) return { state: 'blocked' };
 		if (last !== undefined && Number(last.reapply_at ?? 0) > now) return { state: 'wait', until: Number(last.reapply_at) };
 		return { state: 'ok' };
 	}
@@ -103,6 +113,7 @@ export class Sending {
 				[id, form.id, form.version, user.id, user.name, user.lang, name, uuid, `${name ?? ''} ${user.name}`.trim().toLowerCase().slice(0, 100), JSON.stringify(answers), JSON.stringify(flags), facts.discordDays, facts.attempt, now]);
 				await this.pictures.attach(tx, user.id, pictureFields.flatMap((f) => picturesIn(f.id)), id);
 				await tx.run(`DELETE FROM ${this.t.drafts} WHERE user_id = ? AND form_id = ?`, [user.id, form.id]);
+				await jobs.add(tx, PUSH, id, { event: 'new' }, now);
 				if (account?.state === 'unreachable') await jobs.add(tx, CHECK_NAME, id, {}, now + 5 * MINUTE);
 			});
 		} catch (error) {

@@ -40,8 +40,8 @@ export class Forms {
 		return { id: row.id, slug: row.slug, open: Number(row.open) === 1, version: Number(row.version), definition: parsed.form, updated: Number(row.updated) };
 	}
 
-	async all(): Promise<Form[]> {
-		return (await this.core.db.all<FormRow>(`SELECT * FROM ${this.t.forms} ORDER BY position, slug`)).map((row) => this.read(row));
+	async all(db: Db = this.core.db): Promise<Form[]> {
+		return (await db.all<FormRow>(`SELECT * FROM ${this.t.forms} ORDER BY position, slug`)).map((row) => this.read(row));
 	}
 
 	async get(by: 'id' | 'slug', value: string, db: Db = this.core.db): Promise<Form> {
