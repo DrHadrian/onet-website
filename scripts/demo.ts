@@ -37,13 +37,14 @@ const owner = snowflake(Date.now() - 2000 * DAY, 1);
 fake.users.set(owner, { id: owner, name: 'Adrian', roles: [], note: 'the owner' });
 const player = snowflake(Date.now() - 500 * DAY, 2);
 fake.users.set(player, { id: player, name: 'Lune', roles: [], note: 'a player who hasn’t applied' });
-fake.everyName = true;
+const { mojang, skins } = readConfig({});
+fake.real = { mojang, ...skins };
 
 const folder = mkdtempSync(join(tmpdir(), 'onet-demo-'));
 const SITE = `http://${address}:${port}`;
 const DISCORD = `http://${address}:${port + 1}`;
 const SECRET = 'only-for-the-demo-0123456789-abcdefghijklmnop';
-// Real heads for the demo's made-up players don't exist; the plain tiles show.
+// The made-up players have no heads; the plain tiles show.
 const env = { ...process.env, ...fake.settings(services), DISCORD_AUTHORIZE: `${DISCORD}/authorize`, ORIGIN: SITE, HOST: host, PORT: String(port), DEMO: '1', NETWORK_TOKEN: 'demo-network-token-0123456789abcdef', OWNER_IDS: owner, OSTATS_SECRET: SECRET, DATABASE_URL: `sqlite:${join(folder, 'demo.db')}`, DATABASE_PREFIX: '', DATA_DIR: folder };
 
 await fill();
