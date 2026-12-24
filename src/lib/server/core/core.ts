@@ -8,7 +8,7 @@ import { Players } from './players.ts';
 import { migrate, named, upsert, type Schema } from './schema.ts';
 
 const YEAR = 365 * 86_400_000;
-const NAMES = ['meta', 'users', 'sessions', 'minecraft', 'jobs', 'history'] as const;
+const NAMES = ['meta', 'users', 'sessions', 'minecraft', 'moved', 'jobs', 'history'] as const;
 type Name = (typeof NAMES)[number];
 
 const schema: Schema<Name> = {
@@ -18,6 +18,7 @@ const schema: Schema<Name> = {
 		users: `id VARCHAR(22) NOT NULL PRIMARY KEY, name VARCHAR(64) NOT NULL, lang VARCHAR(2) NOT NULL, roles ${big} NOT NULL, roles_at BIGINT NOT NULL, created BIGINT NOT NULL, seen BIGINT NOT NULL`,
 		sessions: `id_hash CHAR(64) NOT NULL PRIMARY KEY, user_id ${user}, kind VARCHAR(8) NOT NULL, device VARCHAR(80) NOT NULL, created BIGINT NOT NULL, renewed BIGINT NOT NULL, expires BIGINT NOT NULL`,
 		minecraft: `uuid CHAR(36) NOT NULL PRIMARY KEY, name VARCHAR(32) NOT NULL, user_id ${user}, linked BIGINT NOT NULL`,
+		moved: `uuid CHAR(36) NOT NULL, user_id ${user}, name VARCHAR(32) NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (uuid, user_id)`,
 		jobs: `id ${id}, kind VARCHAR(24) NOT NULL, subject VARCHAR(36) NULL, payload ${big} NOT NULL, due BIGINT NOT NULL, attempts INTEGER NOT NULL, state VARCHAR(8) NOT NULL, error VARCHAR(200) NULL`,
 		history: `id ${id}, at BIGINT NOT NULL, user_id ${user}, user_name VARCHAR(64) NOT NULL, action VARCHAR(40) NOT NULL, target VARCHAR(64) NOT NULL, detail VARCHAR(300) NOT NULL`
 	}),
@@ -110,6 +111,7 @@ export class Core {
 	async tidy(): Promise<void> {
 		for (const area of this.areas) await area.tidy?.();
 		await this.accounts.tidy();
+		await this.players.tidy();
 		await this.db.run(`DELETE FROM ${this.t.history} WHERE at < ?`, [this.now() - YEAR]);
 		await this.db.run(`DELETE FROM ${this.t.jobs} WHERE state = 'failed' AND due < ?`, [this.now() - YEAR]);
 	}

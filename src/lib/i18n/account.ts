@@ -3,6 +3,7 @@ export const account = {
 	'login.title': ['Log in', 'Anmelden'],
 	'login.body': ['You log in with Discord. We only get your name and your account number, nothing else.', 'Du meldest dich mit Discord an. Wir bekommen nur deinen Namen und deine Account-Nummer, sonst nichts.'],
 	'login.button': ['Log in with Discord', 'Mit Discord anmelden'],
+	'login.already': ['You are logged in already.', 'Du bist schon angemeldet.'],
 	'login.failed': ['The login didn’t work. Try it again.', 'Das Anmelden hat nicht geklappt. Versuch es noch einmal.'],
 	'login.cancelled': ['You cancelled the login on Discord.', 'Du hast das Anmelden bei Discord abgebrochen.'],
 	'login.many': ['Too many tries. Wait a minute.', 'Zu viele Versuche. Warte eine Minute.'],

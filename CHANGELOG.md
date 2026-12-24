@@ -7,5 +7,5 @@
 - The core: SQLite or MariaDB, logging in with Discord, staff rights from Discord roles, connected Minecraft accounts, jobs with retries, player heads from our own address, `/api/health`.
 - Applying at `/apply`: how to get in, forms with conditions, rules and pictures, answers saved while typing, sending only for people on our Discord, the result and taking back in My account.
 - The staff area at `/staff`: review with votes, undo, comments and blocking, second Minecraft accounts, the form editor, rights and connections; the interfaces of the staff app and of oNetwork's whitelist.
-- My account: log out, download and delete one's data.
+- My account: connecting Minecraft accounts with a link from the game, their game settings, asking for a second account, log out, download and delete one's data.
 - Stats: the oStats website under `/stats` (search, profiles, leaderboards, milestones, the server in numbers, comparing two players). The plugin works unchanged: `website.url` becomes this site's address, `OSTATS_SECRET` its secret. There is no login of its own any more: links from `/profile link` connect a Minecraft account with the person who is logged in here.

@@ -20,6 +20,8 @@ export class Fake {
 	current = '';
 	discordDown = false;
 	mojangDown = false;
+	/** The demo's game: where a click on the link of `/profile link` leads. */
+	gameLink: (() => string) | null = null;
 	private logins = 0;
 	private readonly codes = new Map<string, { user: string; challenge: string; redirect: string }>();
 	private readonly server = createServer((request, response) => {
@@ -47,6 +49,7 @@ export class Fake {
 		for await (const chunk of request) raw += String(chunk);
 		const path = url.pathname;
 		const auth = request.headers.authorization ?? '';
+		if (path === '/game-link' && this.gameLink !== null) return { status: 302, location: this.gameLink() };
 		if (path.startsWith('/mojang/')) {
 			if (this.mojangDown) return { status: 503 };
 			const name = [...this.accounts.keys()].find((n) => n.toLowerCase() === decodeURIComponent(path.slice(8)).toLowerCase());

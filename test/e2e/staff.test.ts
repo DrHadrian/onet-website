@@ -37,7 +37,7 @@ async function fill(logic: Logic): Promise<void> {
 	const old = await send(OLD, 'en', { minecraft: 'mossbeard' });
 	await review.vote(owner, old, 'accept');
 	await core.db.run(`UPDATE ${logic.applications!.t.applications} SET effective_at = ? WHERE id = ?`, [Date.now() - 1, old]);
-	await logic.applications!.requestAccount(await as(OLD), 'Opaline');
+	await logic.applications!.whitelist.request(await as(OLD), 'Opaline');
 	await core.db.run(`DELETE FROM ${core.t.jobs}`);
 	const picture = await sharp({ create: { width: 800, height: 500, channels: 3, background: 'seagreen' } }).jpeg().toBuffer();
 	await send(PLAYER, 'en', { minecraft: 'Lunevik', before: 'yes', servers: 'Old Harbour SMP', builds: [await sending.addPicture(PLAYER, form, 'builds', picture)] });

@@ -5,6 +5,7 @@ import type { Core } from '../core/core.ts';
 import type { Db, Param, Row } from '../core/db.ts';
 import { Refused } from '../core/errors.ts';
 import { lookup } from '../core/minecraft.ts';
+import { RateLimit } from '../core/ratelimit.ts';
 import { lock } from '../core/schema.ts';
 import { t as say } from '../../i18n/index.ts';
 import type { Lang } from '../../lang.ts';
@@ -30,6 +31,8 @@ export class Whitelist {
 	private readonly t: Tables;
 	private readonly forms: Forms;
 	private readonly blocks: Blocks;
+	/** Every try asks Mojang. */
+	private readonly tries = new RateLimit(10, 3_600_000);
 	constructor(core: Core, t: Tables, forms: Forms, blocks: Blocks) {
 		this.core = core;
 		this.t = t;
@@ -56,6 +59,13 @@ export class Whitelist {
 
 	// ---------------------------------------------------------------- the player
 
+	/** Someone's own accounts: `main` those they were accepted with, and their requests for others. Without a `main`, none may play. */
+	async of(userId: string): Promise<{ main: { uuid: string; name: string }[]; requests: AccountRequest[] }> {
+		const { sql, params } = await this.effective(this.core.db);
+		const main = await this.core.db.all<{ uuid: string; name: string }>(`SELECT a.mc_uuid AS uuid, a.mc_name AS name FROM ${this.t.applications} a WHERE a.user_id = ? AND ${sql} AND a.mc_uuid IS NOT NULL`, [userId, ...params]);
+		return { main: main.map(({ uuid, name }) => ({ uuid, name })), requests: await this.requestsOf(userId) };
+	}
+
 	/** Asks for another account by its name. Refused `forbidden` for people who aren't accepted themselves. */
 	async request(user: User, name: string): Promise<AccountRequest> {
 		const wrong = new Refused('invalid', { key: 'bad-name' });
@@ -65,6 +75,7 @@ export class Whitelist {
 		if (await db.get(`SELECT a.id FROM ${this.t.applications} a WHERE a.user_id = ? AND ${sql} LIMIT 1`, [user.id, ...params]) === undefined) throw new Refused('forbidden');
 		if (await this.blocks.has(user.id)) throw new Refused('blocked');
 		await this.room(db, user.id);
+		if (!this.tries.hit(user.id, this.core.now())) throw new Refused('too-many');
 		const account = await lookup(config.mojang, name);
 		if (account.state === 'unknown') throw wrong;
 		if (account.state === 'unreachable') throw new Refused('unreachable');

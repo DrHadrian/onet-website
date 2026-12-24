@@ -143,6 +143,7 @@ export class Accounts {
 		const row = await db.get<{ created: number; seen: number }>(`SELECT created, seen FROM ${t.users} WHERE id = ?`, [user.id]);
 		const out: Record<string, unknown> = { account: { discord: { id: user.id, name: user.name }, language: user.lang, created: new Date(Number(row?.created)).toISOString(), lastLogin: new Date(Number(row?.seen)).toISOString() } };
 		out.minecraft = (await this.core.players.of(user.id)).map((p) => ({ uuid: p.uuid, name: p.name, connected: new Date(p.linked).toISOString() }));
+		out.movedToSomeoneElse = (await this.core.players.movedFrom(user.id)).map((p) => ({ uuid: p.uuid, name: p.name, moved: new Date(p.at).toISOString() }));
 		for (const area of this.core.areas) if (area.exportOf) out[area.name] = await area.exportOf(user.id);
 		return out;
 	}
@@ -152,7 +153,7 @@ export class Accounts {
 		const { db: main, t } = this.core;
 		for (const area of this.core.areas) await area.forget?.(user.id);
 		await main.tx(async (db) => {
-			await db.run(`DELETE FROM ${t.minecraft} WHERE user_id = ?`, [user.id]);
+			for (const table of [t.minecraft, t.moved]) await db.run(`DELETE FROM ${table} WHERE user_id = ?`, [user.id]);
 			await db.run(`DELETE FROM ${t.sessions} WHERE user_id = ?`, [user.id]);
 			await db.run(`DELETE FROM ${t.users} WHERE id = ?`, [user.id]);
 		});

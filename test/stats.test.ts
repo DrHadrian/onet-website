@@ -369,11 +369,32 @@ for (const backend of BACKENDS) describe(`stats on ${backend.name}`, () => {
 		assert.ok(!JSON.stringify(out).includes('Alex'));
 	});
 
-	it('deleting the website account drops what waits and leaves the game alone', async () => {
+	it('whoever had the account before is told, until they have seen it or a month is over', async () => {
+		const { players } = w.site.core;
+		const user = await settled();
+		await w.as(NEWBIE);
+		await stats.useLink(plugin.link(STEVE), NEWBIE);
+		assert.deepEqual(await players.movedFrom(user.id), [{ uuid: STEVE.uuid, name: 'Steve', at: w.clock.now }]);
+		assert.deepEqual(await players.movedFrom(NEWBIE), []);
+		await players.seen(NEWBIE, STEVE.uuid);
+		assert.equal((await players.movedFrom(user.id)).length, 1, 'only they can say so');
+		assert.match(JSON.stringify(await w.site.core.accounts.exportOf(user)), /movedToSomeoneElse":\[\{"uuid"/);
+		await players.seen(user.id, STEVE.uuid);
+		assert.deepEqual(await players.movedFrom(user.id), []);
+		await stats.useLink(plugin.link(STEVE), user.id);
+		assert.equal((await players.movedFrom(NEWBIE)).length, 1);
+		await stats.useLink(plugin.link(STEVE), NEWBIE);
+		assert.deepEqual(await players.movedFrom(NEWBIE), [], 'theirs again');
+		w.clock.now += 31 * DAY;
+		await w.site.core.tidy();
+		assert.deepEqual(await players.movedFrom(user.id), []);
+	});
+
+	it('deleting the website account drops what waits and tells the server to stop sending the private part', async () => {
 		const user = await settled();
 		await stats.change(user.id, STEVE.uuid, 'hide', 'true');
 		await w.site.core.accounts.remove(user);
-		assert.deepEqual(await plugin.poll(), []);
+		assert.deepEqual((await plugin.poll()).map((c) => [c.uuid, c.type]), [[STEVE.uuid, 'unlink']]);
 		assert.equal(await w.site.core.players.owner(STEVE.uuid), null);
 		assert.deepEqual(await names(), ['Steve'], 'public stats come from the server');
 	});

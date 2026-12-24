@@ -1,10 +1,13 @@
 <script lang="ts">
+	import Accounts from '#lib/components/account/Accounts.svelte';
+	import Settings from '#lib/components/account/Settings.svelte';
 	import Mine from '#lib/components/applications/Mine.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import { staffPages } from '#lib/staff.ts';
 	let { data, form } = $props();
 	const lang = $derived(data.lang);
 	const staff = $derived(staffPages(data.me?.rights ?? [])[0]);
+	const refused = $derived((part: string) => (form?.part === part ? form.refused : null));
 </script>
 
 <svelte:head><title>{t(lang, 'me.title')}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
@@ -16,7 +19,9 @@
 	{#if staff}<p>{t(lang, 'staff.enter.body')} <a href={staff.href}>{t(lang, 'staff.enter')}</a></p>{/if}
 </section>
 
-{#if data.applications !== null}<Mine applications={data.applications} sent={data.sent} refused={(form && 'refused' in form ? form.refused : null) ?? null} {lang} timeZone={data.timeZone} />{/if}
+{#if data.applications !== null}<Mine applications={data.applications} sent={data.sent} refused={refused('applications')} {lang} timeZone={data.timeZone} />{/if}
+<Accounts {...data.minecraft} moved={data.moved} connected={data.connected} loose={data.settings !== null} refused={refused('minecraft')} {lang} timeZone={data.timeZone} />
+{#if data.settings?.length}<Settings accounts={data.settings} refused={refused('settings')} {lang} />{/if}
 
 <section class="section">
 	<h2>{t(lang, 'me.data')}</h2>
