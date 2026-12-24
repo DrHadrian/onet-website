@@ -260,6 +260,7 @@ for (const backend of BACKENDS) describe(`review on ${backend.name}`, () => {
 		const [open, done] = [await w.send(PLAYER, 'Lunevik'), await w.send(NEWBIE, 'kitebox')];
 		await w.apply.review.vote(mod, open, 'accept', { note: 'nice' });
 		await w.apply.review.comment(mod, open, 'I know them');
+		w.clock.now += 1;
 		await w.apply.review.vote(mod, done, 'reject');
 		const out = (await w.site.core.accounts.exportOf(mod)).applications as { votes: { note: string }[]; comments: { text: string }[] };
 		assert.deepEqual([out.votes.length, out.votes[0].note, out.comments[0].text], [2, 'nice', 'I know them']);
