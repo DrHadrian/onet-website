@@ -1,0 +1,29 @@
+/* ---------------------------------------------------------------- start page: the world, and the words cut into it */
+main:has(> .world) { padding-top: 0; }
+.world { background: var(--color-paper-3); overflow: clip; }
+.world__picture { width: 100%; height: min(60vw, 620px); }
+.world__sun, .world__light { fill: var(--color-gold); }
+.world__hill-1 { fill: var(--color-chart-1); }
+.world__hill-2 { fill: var(--color-chart-2); }
+.world__hill-3 { fill: var(--color-chart-3); }
+.world__hill-4 { fill: var(--color-chart-4); }
+/* night: the hills fade into the dark */
+[data-mode="dark"] .world { background: var(--color-paper-2); }
+[data-mode="dark"] .world__hill-1 { fill: var(--color-paper); }
+[data-mode="dark"] .world__hill-2 { fill: var(--color-chart-4); }
+[data-mode="dark"] .world__hill-3 { fill: var(--color-rule); }
+[data-mode="dark"] .world__hill-4 { fill: var(--color-paper-3); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode]) .world { background: var(--color-paper-2); }
+  :root:not([data-mode]) .world__hill-1 { fill: var(--color-paper); }
+  :root:not([data-mode]) .world__hill-2 { fill: var(--color-chart-4); }
+  :root:not([data-mode]) .world__hill-3 { fill: var(--color-rule); }
+  :root:not([data-mode]) .world__hill-4 { fill: var(--color-paper-3); }
+}
+/* the paper reaches the left edge of the window and ends in two block steps */
+.world__words { position: relative; isolation: isolate; width: min(100%, 54rem); margin-top: -168px; padding: var(--space-xl) var(--space-2xl) var(--space-lg) 0; display: grid; gap: var(--space-lg); justify-items: start; background: var(--color-paper); clip-path: polygon(-100vw 0, calc(100% - 96px) 0, calc(100% - 96px) 48px, calc(100% - 48px) 48px, calc(100% - 48px) 96px, 100% 96px, 100% 100%, -100vw 100%); }
+.world__words::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(100% - 3px) 0 -100vw; background: var(--color-paper); }
+@media (max-width: 40rem) {
+  .world__picture { height: 300px; }
+  .world__words { margin-top: -72px; padding-right: var(--space-md); clip-path: polygon(-100vw 0, calc(100% - 48px) 0, calc(100% - 48px) 24px, calc(100% - 24px) 24px, calc(100% - 24px) 48px, 100% 48px, 100% 100%, -100vw 100%); }
+}

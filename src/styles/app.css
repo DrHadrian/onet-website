@@ -1,0 +1,8 @@
+/* Every style of the website. Shared parts are in the kit; what only one area needs is in that area's file here. */
+@import url("../lib/kit/kit.css");
+@import url("./home.css");
+
+/* ---------------------------------------------------------------- /kit: the colours side by side */
+.swatches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--space-md); }
+.swatches li { display: grid; gap: var(--space-2xs); }
+.swatches__tile { height: 48px; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-control); }

@@ -1,0 +1,20 @@
+{
+	"version": "2.0.0",
+	"fingerprint": "541276314804a2f6",
+	"files": {
+		"Head.svelte": "548f407606a09f45",
+		"Icon.svelte": "86e055b11dbe7f6f",
+		"Logo.svelte": "65ef00e23504df9e",
+		"README.md": "3d86b07aed9d34bf",
+		"Shell.svelte": "84f7af7827a6cdb0",
+		"base.css": "86a05c6ed1fba236",
+		"check.ts": "f1f0e84cd77fd7cd",
+		"colours.css": "7029688d981e08b2",
+		"colours.json": "b63a257d85ebc07f",
+		"colours.ts": "fadb208b68f7cab6",
+		"kit.css": "da14126500ecd6f8",
+		"logo.ts": "55e130b273156adb",
+		"text.ts": "08447635ea94e743",
+		"tokens.css": "18dad8dee897b6e1"
+	}
+}

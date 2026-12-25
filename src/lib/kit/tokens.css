@@ -1,0 +1,26 @@
+/* Sizes, spaces, fonts, corners and durations. Colours are in colours.css, which `npm run colours` writes. */
+:root {
+  color-scheme: light dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  /* app scale, 1.2 from 16px */
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.728rem; --text-display: 2.074rem; --text-section: 1.44rem; --text-title: 1.2rem; --text-lead: 1.125rem;
+  /* the one big headline of the start page */
+  --text-hero: clamp(2.5rem, 6.4vw, 4.75rem);
+  /* the headline figures, in the pixel face */
+  --text-figure: 2.75rem; --text-figure-s: 1.75rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1280px; --gutter: 40px; --gap-columns: 32px; --section-gap-s: 64px; --section-gap: 96px; --section-gap-l: 120px;
+  --bar-height: 64px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  --font-display: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  /* outlier, one role: headline figures */
+  --font-outlier: "Jersey 10", ui-monospace, monospace;
+  --radius-card: 6px; --radius-control: 6px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.02em;
+}
+[data-mode="dark"] { color-scheme: dark; }
+[data-mode="light"] { color-scheme: light; }
