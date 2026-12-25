@@ -8,7 +8,7 @@ import type { Lang } from '../src/lib/lang.ts';
 import type { User } from '../src/lib/server/core/accounts.ts';
 import { readConfig } from '../src/lib/server/core/config.ts';
 import { Refused, type Code } from '../src/lib/server/core/errors.ts';
-import { Site } from '../src/lib/server/site.ts';
+import { Site, type Options } from '../src/lib/server/site.ts';
 
 /** Shared by the site and the pretend oStats plugin. */
 export const SECRET = 'test-secret-0123456789-abcdefghijklmnop';
@@ -36,7 +36,7 @@ export interface World {
 	close(): Promise<void>;
 }
 
-export async function world(url: (folder: string) => string, env: Record<string, string> = {}): Promise<World> {
+export async function world(url: (folder: string) => string, env: Record<string, string> = {}, options: Options = {}): Promise<World> {
 	const folder = mkdtempSync(join(tmpdir(), 'onet-test-'));
 	const fake = new Fake();
 	const base = await fake.start();
@@ -44,7 +44,7 @@ export async function world(url: (folder: string) => string, env: Record<string,
 	const clock = { now: START };
 	const settings = { OSTATS_SECRET: SECRET, ...fake.settings(base), DATABASE_URL: url(folder), DATABASE_PREFIX: `t${randomBytes(4).toString('hex')}_`, DATA_DIR: folder, OWNER_IDS: OWNER, ORIGIN: 'https://o-net.example', ...env };
 	const config = readConfig(settings);
-	const site = await Site.open(config, { now: () => clock.now, env: settings });
+	const site = await Site.open(config, { now: () => clock.now, env: settings, ...options });
 	const { core } = site;
 	return {
 		site, fake, clock, folder,

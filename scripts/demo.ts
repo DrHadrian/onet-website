@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { documents, play } from './demo-stats.ts';
+import { UNDO } from '../src/lib/server/applications/index.ts';
 import { readConfig } from '../src/lib/server/core/config.ts';
 import { Site } from '../src/lib/server/site.ts';
 import { Fake, snowflake } from './fake.ts';
@@ -21,13 +22,14 @@ const services = await fake.start(port + 1).catch((error: Error) => { console.er
 const owner = snowflake(Date.now() - 2000 * DAY, 1);
 fake.users.set(owner, { id: owner, name: 'Adrian', roles: [], note: 'the owner' });
 const player = snowflake(Date.now() - 500 * DAY, 2);
-fake.users.set(player, { id: player, name: 'Lune', roles: [], note: 'a player' });
+fake.users.set(player, { id: player, name: 'Lune', roles: [], note: 'a player who hasn’t applied' });
+fake.accounts.set('Hollow', '6').set('Hollow_alt', '7');
 
 const folder = mkdtempSync(join(tmpdir(), 'onet-demo-'));
 const SITE = `http://localhost:${port}`;
 const SECRET = 'only-for-the-demo-0123456789-abcdefghijklmnop';
 // Real heads for the demo's made-up players don't exist; the plain tiles show.
-const env = { ...process.env, ...fake.settings(services), ORIGIN: SITE, HOST: '127.0.0.1', PORT: String(port), DEMO: '1', DISCORD_INVITE: 'https://discord.com/invite/example', OWNER_IDS: owner, OSTATS_SECRET: SECRET, DATABASE_URL: `sqlite:${join(folder, 'demo.db')}`, DATABASE_PREFIX: '', DATA_DIR: folder };
+const env = { ...process.env, ...fake.settings(services), ORIGIN: SITE, HOST: '127.0.0.1', PORT: String(port), DEMO: '1', DISCORD_INVITE: 'https://discord.com/invite/example', NETWORK_TOKEN: 'demo-network-token-0123456789abcdef', OWNER_IDS: owner, OSTATS_SECRET: SECRET, DATABASE_URL: `sqlite:${join(folder, 'demo.db')}`, DATABASE_PREFIX: '', DATA_DIR: folder };
 
 await fill();
 const site = spawn(process.execPath, ['start.mjs'], { env, stdio: 'inherit' });
@@ -46,12 +48,17 @@ console.log(`Open ${SITE}. Logging in asks who you want to be; nothing is sent t
 
 /** Made-up data, written with the site's own logic. */
 async function fill(): Promise<void> {
-	const open = await Site.open(readConfig(env), { env });
+	// It all happened during the last two days.
+	let clock = Date.now() - 2 * DAY;
+	const open = await Site.open(readConfig(env), { env, now: () => clock });
 	const login = async (id: string) => (await open.core.accounts.session(await open.core.accounts.signIn(fake.users.get(id)!, 'en'), 'web'))!;
-	const { forms, sending } = open.applications!;
+	const area = open.applications!;
+	const { forms, sending, review } = area;
 	const form = (await forms.all())[0];
 	await forms.open(await login(owner), form.id, true);
+	// The first one is accepted already and asks for a second account; the others wait.
 	const people: [name: string, age: number, discordDays: number, plans: string][] = [
+		['Hollow', 21, 800, 'Playing with the friends I found here, and lots of trains.'],
 		['Lunevik', 17, 9, 'Build a harbour town with two friends. We want shops at the docks and a boat line to spawn.'],
 		['mossbeard', 22, 900, 'A quiet farm in the hills, and helping with the community storage.'],
 		['Fernweh_', 19, 400, 'Explore every biome and draw a map of it for the others.'],
@@ -63,7 +70,12 @@ async function fill(): Promise<void> {
 		fake.users.set(id, { id, name, roles: [], note: 'has applied' });
 		const current = await forms.get('id', form.id);
 		await sending.saveDraft(id, current, { minecraft: name, age, plans, before: 'no', banned: 'no', agree: true });
-		await sending.send(await login(id), current);
+		const application = await sending.send(await login(id), current);
+		clock += 5 * 3_600_000;
+		if (name !== 'Hollow') continue;
+		await review.vote(await login(owner), application, 'accept');
+		clock += UNDO;
+		await area.requestAccount(await login(id), 'Hollow_alt');
 	}
 	await open.core.db.close();
 }

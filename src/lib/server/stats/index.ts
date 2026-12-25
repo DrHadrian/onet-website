@@ -4,8 +4,8 @@
  */
 import type { User } from '../core/accounts.ts';
 import { Env } from '../core/config.ts';
-import type { Area, Core } from '../core/core.ts';
-import { Changes, type AccountState } from './changes.ts';
+import type { Area, Core, Health } from '../core/core.ts';
+import { Changes, online, type AccountState } from './changes.ts';
 import { readStatsConfig } from './config.ts';
 import { View, type Data } from './data.ts';
 import { Door, type Endpoint } from './endpoint.ts';
@@ -99,6 +99,11 @@ export class Stats implements Area {
 			const published = await this.store.publishedAccounts(db, waiting);
 			for (const uuid of waiting) if (!published.has(uuid)) await this.core.players.disconnect(db, uuid);
 		});
+	}
+
+	/** The game server is there when it asked for changes in the last two minutes. */
+	async health(): Promise<Health[]> {
+		return [{ name: 'stats', state: this.door === null ? 'off' : online(await this.store.meta(this.core.db), this.core.now()) ? 'ok' : 'bad' }];
 	}
 
 	async showsHead(uuid: string, _visitor: User | null): Promise<boolean> { return (await this.data()).heads.has(uuid); }

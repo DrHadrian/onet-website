@@ -2,7 +2,7 @@
  * Puts the website together: the core, then every area on top of it. The only place that knows all of them.
  * An area that can't start is off; the others keep working.
  */
-import { Applications } from './applications/index.ts';
+import { Applications, type Push } from './applications/index.ts';
 import type { User } from './core/accounts.ts';
 import { Env, type Config } from './core/config.ts';
 import { Core, type Area } from './core/core.ts';
@@ -12,6 +12,8 @@ export interface Options {
 	now?: () => number;
 	/** Where the areas read their own settings. */
 	env?: Record<string, string | undefined>;
+	/** Instead of Firebase, for tests. */
+	push?: Push;
 }
 
 export class Site {
@@ -23,11 +25,11 @@ export class Site {
 
 	private constructor(core: Core) { this.core = core; }
 
-	static async open(config: Config, { now, env: given = process.env }: Options = {}): Promise<Site> {
+	static async open(config: Config, { now, env: given = process.env, push }: Options = {}): Promise<Site> {
 		const env = new Env(given);
 		const site = new Site(await Core.open(config, now));
 		site.stats = await site.add('stats', (core) => Stats.open(core, env));
-		site.applications = await site.add('applications', (core) => Applications.open(core, env));
+		site.applications = await site.add('applications', (core) => Applications.open(core, env, push));
 		return site;
 	}
 
@@ -89,6 +91,7 @@ function loop(name: string, every: number, task: () => Promise<unknown>): void {
 
 function work(open: Site): void {
 	loop('Sending messages', 2_000, () => open.core.jobs.work());
+	loop('Reminders', 30_000, async () => open.applications?.remind());
 	loop('Tidying up', 3_600_000, () => open.core.tidy());
 }
 

@@ -6,6 +6,10 @@ import { OWNER, world, type World } from './helpers.ts';
 
 export interface ApplyWorld extends World {
 	apply: Applications;
+	/** Notifications that went out, and phones that are gone. */
+	pushes: { token: string; data: Record<string, string> }[]; gone: Set<string>;
+	/** Does the jobs that are due. */
+	work(): Promise<number>;
 	/** The starter form, open, after `change`. */
 	form(change?: (f: FormDefinition) => void): Promise<Form>;
 	send(id: string, name: string, more?: Answers): Promise<string>;
@@ -14,11 +18,14 @@ export interface ApplyWorld extends World {
 export const ANSWERS: Answers = { age: 17, plans: 'Build a harbour town with two friends and run a boat line.', before: 'no', banned: 'no', agree: true };
 
 export async function applyWorld(url: (folder: string) => string, env: Record<string, string> = {}): Promise<ApplyWorld> {
-	const w = await world(url, env);
+	const pushes: ApplyWorld['pushes'] = [];
+	const gone = new Set<string>();
+	const push = { send: async (token: string, data: Record<string, string>) => { if (gone.has(token)) return 'gone' as const; pushes.push({ token, data }); return 'sent' as const; } };
+	const w = await world(url, env, { push });
 	const apply = w.site.applications;
 	if (apply === null) throw new Error(`the area didn't start: ${w.site.broken.applications}`);
 	return {
-		...w, apply,
+		...w, apply, pushes, gone, work: () => w.site.core.jobs.work(),
 		form: async (change) => {
 			const owner = await w.as(OWNER);
 			let form = (await apply.forms.all())[0];

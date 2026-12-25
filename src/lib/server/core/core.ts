@@ -24,6 +24,9 @@ const schema: Schema<Name> = {
 	indexes: [['sessions', 'user_id'], ['sessions', 'expires'], ['minecraft', 'user_id'], ['jobs', 'state, due'], ['jobs', 'subject'], ['history', 'at']]
 };
 
+/** One connection on the settings page: works, isn't set up, or doesn't answer. Its words are the text `health.<name>`. */
+export interface Health { name: string; state: 'ok' | 'off' | 'bad' }
+
 /** What an area tells the core, so the core can look after people without knowing the area. */
 export interface Area {
 	/** Also the key of its part in someone's downloaded data. */
@@ -39,6 +42,8 @@ export interface Area {
 	tidy?(): Promise<void>;
 	/** Whether the site shows this player's head to this visitor. */
 	showsHead?(uuid: string, visitor: User | null): Promise<boolean>;
+	/** Its lines on the settings page. */
+	health?(): Promise<Health[]>;
 }
 
 export class Core {
@@ -91,6 +96,15 @@ export class Core {
 		need(user, 'settings');
 		return (await this.db.all<{ at: number; user_name: string; action: string; target: string; detail: string }>(`SELECT * FROM ${this.t.history} ORDER BY id DESC LIMIT 100`))
 			.map((h) => ({ at: Number(h.at), name: h.user_name, action: h.action, target: h.target, detail: h.detail }));
+	}
+
+	/** Which connections work, for the settings page: the core's own, then every area's. */
+	async health(user: User): Promise<Health[]> {
+		need(user, 'settings');
+		const { discord, config } = this;
+		const bot = !discord.bot ? 'off' : await discord.guildRoles().then(() => 'ok' as const, () => 'bad' as const);
+		const own: Health[] = [{ name: 'origin', state: config.origin === null ? 'off' : 'ok' }, { name: 'login', state: discord.login ? 'ok' : 'off' }, { name: 'bot', state: bot }];
+		return [...own, ...(await Promise.all(this.areas.map((area) => area.health?.() ?? []))).flat()];
 	}
 
 	async tidy(): Promise<void> {

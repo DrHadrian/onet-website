@@ -40,7 +40,8 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 | `src/lib/server/core/` | What every area uses: settings, database, people, logins, rights, jobs, heads |
 | `src/lib/server/stats/`, `src/lib/stats/` | The stats: logic, and components, types and value formats for their pages |
 | `src/lib/format.ts` | Numbers and dates in the reader's language |
-| `src/lib/server/applications/` | Applications: `forms`, `sending`, `pictures`, `names` (checks with Mojang), `keeping` (retention, download, deletion) |
+| `src/lib/server/applications/` | Applications. Players: `forms`, `sending`, `pictures`, `names` (checks with Mojang). Staff: `review`, `results` (message and role), `blocks`, `whitelist` (with second accounts), `phones` and `pushes` (the app). `keeping`: retention, download, deletion |
+| `src/lib/staff.ts` | The pages of the staff area and who sees them |
 | `src/lib/server/site.ts` | Puts the core and the areas together, and runs the work in the background |
 | `src/lib/server/web.ts` | Helpers for pages: logged in, staff, refusals |
 | `src/routes/` | The pages. They only read the request, call the logic and show the result |
@@ -55,6 +56,7 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 - **Every area has its own tables**, `<prefix><area>_<table>`, and its own version number. A change raises `version` and adds a step.
 - If an area can't start, it is off and the others keep working; its pages answer 503, and accounts can't be downloaded or deleted until it is back, because its part would be missing. If the database is away, the start page still works and the site tries again.
 - An area reads its own settings in its `config.ts`, with `Env` from `core/config.ts`.
+- An area adds its lines to "Connections" on the settings page with `health()`, and their words as `health.<name>` in the texts.
 - Logic is plain TypeScript without SvelteKit, so `npm test` runs it directly.
 
 ## Stats
@@ -75,14 +77,55 @@ The game server publishes, the website shows. The oStats plugin sends signed doc
 
 Someone applies at `/apply/<form>` after logging in with Discord. Answers are saved while they type. Sending needs them to be on our Discord server (the bot asks); if they aren't, or Discord doesn't answer, the answers stay saved. The Minecraft name is checked with Mojang; if Mojang is away, the check happens later. The result and "take back" are in My account.
 
-A new installation has one closed form, "Join M4U".
+A new installation has one closed form, "Join M4U". Check it in the staff area under Forms, then open it there.
+
+**Staff** see waiting applications oldest first and accept, reject (reason, message and note are optional), move to later, or comment. A decision can be undone for 10 seconds; only then the player gets the message, the role and the whitelist. With several votes needed, the others' votes show after your own. Nobody decides about themselves. An application keeps the questions it was sent with.
+
+**Second accounts:** an accepted player can ask for up to three more Minecraft accounts, and staff allow or refuse them. They count only while the player is accepted.
+
+**The staff app** (`onet-apply-android`) and **oNetwork's whitelist** use the interfaces in [docs/api.md](docs/api.md).
+
+### Setting it up
+
+1. **Discord Developer Portal:** OAuth2: add the redirect `<ORIGIN>/auth/callback`, copy client id and secret. Bot: copy the token, turn on **Server Members Intent**, invite it with the permission **Manage Roles**. On the server, drag its role above the role accepted players get.
+2. Fill in `.env` ([.env.example](.env.example)). `OWNER_IDS` are Discord user ids.
+3. Log in as an owner. **Settings** in the staff area shows which connections work and which Discord role may do what.
+
+### Rights
+
+| Right | Allows |
+|---|---|
+| See and comment | Read applications, comment, move to later, use the app |
+| Decide | Also accept, reject, undo, open again, block, second accounts |
+| Edit forms | Also create, change, open and close forms |
+| Edit content | Texts of the website; no applications |
+| Change settings | Also role rights (except handing out this one), linked phones, the change log |
+
+Rights follow the Discord roles within five minutes. If Discord is down, the last answer counts for 30 minutes. Only owners can hand out "Change settings".
+
+### How long data is kept
 
 | Data | Kept |
 |---|---|
+| Rejected | The form's setting (90 days at first), at least as long as the waiting time |
+| Accepted: answers, pictures, votes, comments | The form's setting (0 = until deleted); name, account and result stay for the whitelist |
+| Second accounts | Until the player gives them up or has no application any more; refused ones 30 days |
+| Blocked players | Discord id and name until unblocked, also after deleting the account |
 | Taken back | 7 days |
 | Unfinished forms and their pictures | 30 days after the last change |
 
 Pictures are decoded and written again, so location data and hidden content are gone. They are in `DATA_DIR/applications`; back that folder up together with the database.
+
+### Trying it out with the app
+
+The demo also works with the debug version of the app, on a phone connected by USB (USB debugging on) or an emulator. While the demo runs:
+
+```sh
+adb reverse tcp:3000 tcp:3000   # the website
+adb reverse tcp:3001 tcp:3001   # the pretend Discord
+```
+
+In the app, tap "Change address", enter `http://localhost:3000`, link, and log in as "Adrian". After unplugging the phone, run both lines again. `PORT=…` moves the demo to another port (the pretend Discord takes the next one).
 
 ## Development
 

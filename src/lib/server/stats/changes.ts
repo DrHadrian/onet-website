@@ -13,6 +13,8 @@ const MAX_WAITING = 20;
 /** The server asks every few seconds; after this long without it, it counts as offline. */
 const OFFLINE_AFTER = 2 * 60_000;
 
+export const online = (meta: { last_poll?: string }, now: number): boolean => meta.last_poll !== undefined && now - Number(meta.last_poll) < OFFLINE_AFTER;
+
 export interface AccountState {
 	/** Whether the server has sent the account. Right after connecting it takes a few seconds; until then nothing can be changed. */
 	arrived: boolean;
@@ -45,7 +47,7 @@ export class Changes {
 			arrived: document !== null, name: document?.name ?? null, definitions: catalog.settings ?? [], current: document?.settings ?? {},
 			waiting: Object.fromEntries(settings.filter((c) => c.status === 'pending').map((c) => [c.setting, c.value])),
 			refused: last?.status === 'rejected' ? { setting: last.setting, value: last.value } : null,
-			online: meta.last_poll !== undefined && now - Number(meta.last_poll) < OFFLINE_AFTER
+			online: online(meta, now)
 		};
 	}
 
