@@ -59,8 +59,9 @@ for (const backend of BACKENDS) describe(`whitelist on ${backend.name}`, () => {
 		await w.site.core.accounts.remove(player);
 		assert.deepEqual(await names(), ['Lunevik', 'mossbeard'], 'still let in, the waiting request is gone');
 		for (const table of Object.values(w.apply.t)) assert.ok(!JSON.stringify(await w.site.core.db.all(`SELECT * FROM ${table}`)).includes(PLAYER), table);
-		const kept = await w.site.core.db.get<{ answers: string; user_name: string; user_id: string }>(`SELECT answers, user_name, user_id FROM ${w.apply.t.applications} WHERE id = ?`, [application]);
-		assert.deepEqual([kept?.answers, kept?.user_name, kept?.user_id.startsWith('gone-')], ['{}', '', true]);
+		assert.ok((await w.site.core.history(owner)).filter((h) => h.action.startsWith('account.')).every((h) => h.detail === 'mossbeard'), 'the history doesn’t say whose account it was');
+		const kept = await w.site.core.db.get<{ answers: string; user_name: string; user_id: string; discord_days: number }>(`SELECT answers, user_name, user_id, discord_days FROM ${w.apply.t.applications} WHERE id = ?`, [application]);
+		assert.deepEqual([kept?.answers, kept?.user_name, kept?.user_id.startsWith('gone-'), Number(kept?.discord_days)], ['{}', '', true, 0]);
 		assert.deepEqual(await w.site.core.db.all(`SELECT * FROM ${w.apply.t.comments}`), []);
 		w.clock.now += 31 * DAY;
 		await w.site.core.tidy();
