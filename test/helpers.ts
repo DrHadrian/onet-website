@@ -10,6 +10,8 @@ import { readConfig } from '../src/lib/server/core/config.ts';
 import { Refused, type Code } from '../src/lib/server/core/errors.ts';
 import { Site } from '../src/lib/server/site.ts';
 
+/** Shared by the site and the pretend oStats plugin. */
+export const SECRET = 'test-secret-0123456789-abcdefghijklmnop';
 export const DAY = 86_400_000;
 export const MINUTE = 60_000;
 export const START = Date.UTC(2027, 0, 10, 11, 0, 0);
@@ -41,7 +43,7 @@ export async function world(url: (folder: string) => string, env: Record<string,
 	for (const [id, name, roles] of [[OWNER, 'Adrian', []], [MOD, 'Mika', [ROLE_MOD]], [HELPER, 'Sanne', [ROLE_SUP]], [PLAYER, 'Lune', []], [NEWBIE, 'Kite', []]] as [string, string, string[]][]) fake.users.set(id, { id, name, roles });
 	const clock = { now: START };
 	const config = readConfig({ ...fake.settings(base), DATABASE_URL: url(folder), DATABASE_PREFIX: `t${randomBytes(4).toString('hex')}_`, DATA_DIR: folder, OWNER_IDS: OWNER, ORIGIN: 'https://o-net.example', ...env });
-	const site = await Site.open(config, { now: () => clock.now });
+	const site = await Site.open(config, { now: () => clock.now, env: { OSTATS_SECRET: SECRET, ...env } });
 	const { core } = site;
 	return {
 		site, fake, clock, folder,

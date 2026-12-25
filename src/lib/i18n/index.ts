@@ -5,9 +5,10 @@
 import type { Lang } from '../lang.ts';
 import { account } from './account.ts';
 import { frame } from './frame.ts';
+import { stats } from './stats.ts';
 
-export const files = { account, frame };
-const texts = { ...account, ...frame } satisfies Record<string, readonly [string, string]>;
+export const files = { account, frame, stats };
+const texts = { ...account, ...frame, ...stats } satisfies Record<string, readonly [string, string]>;
 
 export type TextKey = keyof typeof texts;
 export const keys = Object.keys(texts) as TextKey[];

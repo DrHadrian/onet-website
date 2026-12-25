@@ -12,6 +12,11 @@ export function ready(locals: App.Locals): Site {
 	return locals.site;
 }
 
+/** An area, or the same page while it is off. */
+export function area<Name extends 'stats'>(locals: App.Locals, name: Name): NonNullable<Site[Name]> {
+	return ready(locals)[name] ?? error(503, 'generic');
+}
+
 export function signedIn(locals: App.Locals, url: URL): User {
 	ready(locals);
 	if (locals.user === null) redirect(303, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);

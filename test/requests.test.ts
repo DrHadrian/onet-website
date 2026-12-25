@@ -36,18 +36,22 @@ test('cookies are for this site only, and Secure with https', () => {
 	assert.equal(headers('http://localhost:3000')['Strict-Transport-Security'], undefined);
 	assert.equal(headers(null)['Strict-Transport-Security'], undefined);
 });
-test('language and colours: chosen, else the browser’s, nonsense ignored', () => {
+test('language, colours and distances: chosen, else the browser’s, nonsense ignored', () => {
 	const jar = new Map<string, string>();
 	const cookies = { get: (n: string) => jar.get(n), set: (n: string, v: string) => void jar.set(n, v), delete: (n: string) => void jar.delete(n) };
 	const form = (values: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(values)) f.set(k, v); return f; };
-	assert.deepEqual(readPrefs(cookies, 'de-DE,de;q=0.9'), { lang: 'de', mode: null });
-	assert.deepEqual(readPrefs(cookies, null), { lang: 'en', mode: null });
+	assert.deepEqual(readPrefs(cookies, 'de-DE,de;q=0.9'), { lang: 'de', mode: null, unit: 'km' });
+	assert.deepEqual(readPrefs(cookies, null), { lang: 'en', mode: null, unit: 'km' });
 	writePrefs(cookies, form({ lang: 'en', mode: 'dark' }), null);
-	assert.deepEqual(readPrefs(cookies, 'de'), { lang: 'en', mode: 'dark' });
+	assert.deepEqual(readPrefs(cookies, 'de'), { lang: 'en', mode: 'dark', unit: 'km' });
 	writePrefs(cookies, form({ lang: 'fr', mode: 'pink' }), null);
-	assert.deepEqual(readPrefs(cookies, 'de'), { lang: 'en', mode: 'dark' });
+	assert.deepEqual(readPrefs(cookies, 'de'), { lang: 'en', mode: 'dark', unit: 'km' });
 	writePrefs(cookies, form({ mode: 'system' }), null);
 	assert.equal(readPrefs(cookies, 'de').mode, null);
+	writePrefs(cookies, form({ unit: 'blocks' }), null);
+	assert.deepEqual(readPrefs(cookies, 'de'), { lang: 'en', mode: null, unit: 'blocks' }, 'the rest stays');
+	writePrefs(cookies, form({ unit: 'miles' }), null);
+	assert.equal(readPrefs(cookies, 'de').unit, 'blocks');
 });
 test('settings: an empty one counts as not set, a wrong one says what to fix', () => {
 	assert.equal(readConfig({ ORIGIN: ' ' }).origin, null);

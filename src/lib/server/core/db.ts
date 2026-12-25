@@ -16,7 +16,7 @@ export interface Db {
 	get<T extends Row = Row>(sql: string, params?: Param[]): Promise<T | undefined>;
 	/** Runs a write; `changes` is the number of rows it matched or changed. */
 	run(sql: string, params?: Param[]): Promise<{ changes: number }>;
-	/** Runs `work` in one transaction: everything or nothing. */
+	/** Runs `work` in one transaction: everything or nothing. It may run again when another one was faster, so it only changes the database. */
 	tx<T>(work: (db: Db) => Promise<T>): Promise<T>;
 	close(): Promise<void>;
 }
@@ -112,6 +112,10 @@ interface MysqlResult {
 	affectedRows?: number;
 }
 
+/** Another transaction was faster: the row changed since it was read (1020), or both waited for each other (1213). */
+const OVERTAKEN = new Set([1020, 1213]);
+const ATTEMPTS = 5;
+
 async function openMysql(url: string): Promise<Db> {
 	const { createPool } = await import('mysql2/promise');
 	const pool = createPool({
@@ -144,17 +148,19 @@ async function openMysql(url: string): Promise<Db> {
 			if (inTx) {
 				return work(over(executor, true));
 			}
-			const connection = await pool.getConnection();
-			try {
-				await connection.beginTransaction();
-				const result = await work(over(connection as unknown as Executor, true));
-				await connection.commit();
-				return result;
-			} catch (error) {
-				await connection.rollback().catch(() => undefined);
-				throw error;
-			} finally {
-				connection.release();
+			for (let attempt = 1; ; attempt++) {
+				const connection = await pool.getConnection();
+				try {
+					await connection.beginTransaction();
+					const result = await work(over(connection as unknown as Executor, true));
+					await connection.commit();
+					return result;
+				} catch (error) {
+					await connection.rollback().catch(() => undefined);
+					if (attempt === ATTEMPTS || !OVERTAKEN.has((error as { errno?: number }).errno ?? 0)) throw error;
+				} finally {
+					connection.release();
+				}
 			}
 		},
 		close: async () => {

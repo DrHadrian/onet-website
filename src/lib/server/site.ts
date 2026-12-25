@@ -2,19 +2,42 @@
  * Puts the website together: the core, then every area on top of it. The only place that knows all of them.
  * An area that can't start is off; the others keep working.
  */
-import { Core } from './core/core.ts';
 import type { User } from './core/accounts.ts';
-import type { Config } from './core/config.ts';
+import { Env, type Config } from './core/config.ts';
+import { Core, type Area } from './core/core.ts';
+import { Stats } from './stats/index.ts';
+
+interface Options {
+	now?: () => number;
+	/** Where the areas read their own settings. */
+	env?: Record<string, string | undefined>;
+}
 
 export class Site {
 	readonly core: Core;
 	/** Areas that couldn't start, with the reason. */
 	readonly broken: Record<string, string> = {};
 
+	stats: Stats | null = null;
+
 	private constructor(core: Core) { this.core = core; }
 
-	static async open(config: Config, options: { now?: () => number } = {}): Promise<Site> {
-		return new Site(await Core.open(config, options.now));
+	static async open(config: Config, { now, env = process.env }: Options = {}): Promise<Site> {
+		const site = new Site(await Core.open(config, now));
+		site.stats = await site.add('stats', () => Stats.open(site.core, new Env(env)));
+		return site;
+	}
+
+	private async add<T extends Area>(name: string, open: () => Promise<T>): Promise<T | null> {
+		try {
+			const area = await open();
+			this.core.areas.push(area);
+			return area;
+		} catch (error) {
+			this.broken[name] = error instanceof Error ? error.message : String(error);
+			console.error(`The area "${name}" could not start, the others go on:`, this.broken[name]);
+			return null;
+		}
 	}
 
 	/** Heads are only fetched for players the visitor can see on this site anyway. */

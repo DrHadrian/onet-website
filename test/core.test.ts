@@ -120,7 +120,7 @@ for (const backend of BACKENDS) describe(`core on ${backend.name}`, () => {
 	it('tidying forgets idle people, but not those an area needs or with a Minecraft account', async () => {
 		const { core } = w.site;
 		for (const id of [PLAYER, NEWBIE, MOD]) await w.as(id);
-		core.areas.push({ name: 'pretend', needs: async (id) => id === NEWBIE });
+		core.areas.splice(0, core.areas.length, { name: 'pretend', needs: async (id) => id === NEWBIE });
 		await core.players.connect(core.db, MOD, { uuid: UUID, name: 'Mika' });
 		await core.tidy();
 		assert.equal((await core.db.all(`SELECT id FROM ${core.t.users}`)).length, 3);

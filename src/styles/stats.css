@@ -1,0 +1,81 @@
+/* What only the stats need. */
+
+/* ---------------------------------------------------------------- search */
+.finder { display: grid; gap: var(--space-lg); padding-bottom: var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.finder h1 { font-size: var(--text-3xl); }
+.search { position: relative; display: grid; gap: var(--space-xs); max-width: 40rem; }
+.search__row { display: flex; gap: var(--space-xs); }
+.search .input { min-height: 48px; font-size: var(--text-lg); }
+.search .btn { min-height: 48px; }
+.search__help { min-height: 1lh; font-size: var(--text-sm); color: var(--color-muted); }
+.suggest { position: absolute; left: 0; right: 0; top: calc(48px + var(--space-xs)); z-index: var(--z-dropdown); margin: 0; padding: var(--space-2xs); list-style: none; background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); }
+.suggest li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 44px; padding: 0 var(--space-sm); border-radius: var(--radius-control); cursor: pointer; }
+.suggest li[aria-selected="true"], .suggest li:hover { background: var(--color-paper-3); }
+
+/* ---------------------------------------------------------------- start page of the stats */
+.leaders { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg) var(--gap-columns); }
+.leader { display: grid; gap: var(--space-sm); align-content: start; min-width: 0; }
+.leader h3 { font-size: var(--text-md); margin-top: 0; }
+.leader ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.leader li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-sm); min-height: 48px; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.leader .place { font-family: var(--font-outlier); font-weight: 400; font-size: var(--text-xl); }
+.leader .val { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-ink-2); }
+
+/* ---------------------------------------------------------------- profile */
+.card { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: var(--space-xl); align-items: end; padding-bottom: var(--space-xl); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.card__body { color: var(--color-ink); display: grid; place-items: end center; align-self: stretch; min-height: 15rem; padding-top: var(--space-md); background: var(--color-paper-2); border-radius: var(--radius-card); }
+.card__body img { width: auto; max-height: 15rem; image-rendering: pixelated; }
+.card__main { display: grid; gap: var(--space-lg); min-width: 0; }
+.card__name { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-lg); }
+.card__name h1 { font-size: var(--text-3xl); max-width: 100%; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--section-gap-s) var(--gap-columns); margin-top: var(--section-gap-s); }
+.cols > .section { margin-top: 0; }
+/* stacked bar: parts of a whole (death causes) */
+.stack { display: flex; height: 16px; border-radius: var(--space-3xs); overflow: hidden; background: var(--color-paper-3); }
+.stack > span { display: block; height: 100%; min-width: var(--space-3xs); }
+.stack > span + span { border-left: var(--space-3xs) solid var(--color-paper); }
+.swatch { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: var(--space-xs); border-radius: var(--space-3xs); vertical-align: -0.05em; }
+.c1 { background: var(--color-chart-1); }
+.c2 { background: var(--color-chart-2); }
+.c3 { background: var(--color-chart-3); }
+.c4 { background: var(--color-chart-4); }
+.c5 { background: var(--color-muted); }
+.milestones { list-style: none; margin: 0; padding: 0; display: grid; }
+.milestones li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-md); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.milestones .meter { grid-column: 1 / -1; }
+.milestones .when { font-size: var(--text-sm); color: var(--color-muted); white-space: nowrap; }
+.places { display: flex; flex-wrap: wrap; gap: var(--space-xs); list-style: none; margin: 0; padding: 0; }
+.places li { padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-control); background: var(--color-paper-2); font-size: var(--text-sm); }
+.places li.missing { background: transparent; border: var(--rule-hair) dashed var(--color-rule); color: var(--color-muted); }
+.item { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.item img { width: 24px; height: 24px; image-rendering: pixelated; flex-shrink: 0; }
+
+/* ---------------------------------------------------------------- what comes under tabs, all leaderboards, compare */
+.board-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--section-gap-s) var(--gap-columns); }
+.board-index .section { margin-top: 0; }
+.after-tabs { margin-top: var(--space-xl); }
+.pickers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-md); align-items: end; max-width: 48rem; }
+.versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-lg); align-items: center; padding: var(--space-lg) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.versus > * { min-width: 0; max-width: 100%; }
+.versus > :last-child { justify-self: end; }
+.vs-arrow { display: inline-flex; gap: var(--space-2xs); align-items: center; justify-content: center; min-width: 1.5rem; }
+.up { color: var(--color-success); }
+.down { color: var(--color-error); }
+
+/* ---------------------------------------------------------------- small screens */
+
+@media (max-width: 60rem) {
+  .leaders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols, .board-index { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 40rem) {
+  .leaders { grid-template-columns: minmax(0, 1fr); }
+  .card { grid-template-columns: minmax(0, 1fr); }
+  .card__body { min-height: 12rem; }
+  .card__body img { max-height: 12rem; }
+  .pickers { grid-template-columns: minmax(0, 1fr); }
+  .search__row { flex-direction: column; }
+  .versus { grid-template-columns: minmax(0, 1fr); }
+  .versus > :last-child { justify-self: start; }
+}

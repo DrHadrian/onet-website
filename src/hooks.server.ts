@@ -20,9 +20,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (!tokens && !sameSite(event.request, config.origin)) {
 		return new Response('Requests from other sites are not allowed', { status: 403, headers: { 'content-type': 'text/plain' } });
 	}
-	const { lang, mode } = readPrefs(event.cookies, event.request.headers.get('accept-language'));
+	const { lang, mode, unit } = readPrefs(event.cookies, event.request.headers.get('accept-language'));
 	const open = await site(config).catch(() => null);
-	Object.assign(event.locals, { config, lang, mode, site: open, user: null });
+	Object.assign(event.locals, { config, lang, mode, unit, site: open, user: null });
 	const cookie = tokens ? undefined : event.cookies.get(SESSION);
 	if (cookie !== undefined && open !== null) {
 		const user = await open.core.accounts.session(cookie, 'web').catch((error: unknown) => { console.error('Could not read a login:', error); return undefined; });
