@@ -5,7 +5,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import ConditionEdit from '#lib/components/applications/ConditionEdit.svelte';
 	import Question from '#lib/components/applications/Question.svelte';
-	import TextPair from '#lib/components/applications/TextPair.svelte';
+	import TextPair from '#lib/components/TextPair.svelte';
 	import { FIELD_TYPES, visibleFields, type Answers, type Fault, type Field, type FieldType, type FormDefinition } from '#lib/applications/form.ts';
 	import { refusedText, t } from '#lib/i18n/index.ts';
 	import { pick, type Lang } from '#lib/lang.ts';
@@ -27,7 +27,7 @@
 	const facts = { discordDays: 400, attempt: 1 };
 	const asked = $derived(visibleFields(def, answers, facts));
 
-	const id = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+	const id = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 	const empty = () => ({ en: '', de: '' });
 	const before = (fieldId: string): Field[] => { const all = def.pages.flatMap((p) => p.fields); return all.slice(0, all.findIndex((f) => f.id === fieldId)); };
 	const everything = $derived(def.pages.flatMap((p) => p.fields));
@@ -78,7 +78,7 @@
 
 		<section class="block">
 			<TextPair label={t(lang, 'edit.formTitle')} bind:value={def.title} {lang} />
-			<TextPair label={t(lang, 'edit.intro')} bind:value={def.intro} {lang} long />
+			<TextPair label={t(lang, 'edit.intro')} bind:value={def.intro} {lang} rows={2} />
 			<div class="field field--narrow"><label for="slug">{t(lang, 'forms.address')}</label><input class="input" id="slug" type="text" maxlength="40" autocomplete="off" aria-describedby="slug-help" bind:value={slug} /><p class="note" id="slug-help">{data.origin}/apply/{slug}</p></div>
 		</section>
 
@@ -152,7 +152,7 @@
 			{#each def.reasons as reason, r (reason.id)}
 				<div class="q-edit"><div class="q-edit__body q-edit__body--plain">
 					<TextPair label={t(lang, 'edit.reason')} bind:value={reason.label} {lang} />
-					<TextPair label={t(lang, 'edit.reason.message')} bind:value={reason.message} {lang} long />
+					<TextPair label={t(lang, 'edit.reason.message')} bind:value={reason.message} {lang} rows={2} />
 					<div><button class="btn btn--link" type="button" onclick={() => def.reasons.splice(r, 1)}>{t(lang, 'edit.remove')}</button></div>
 				</div></div>
 			{/each}

@@ -82,7 +82,7 @@
 						<div class="alert alert--error" role="alert" tabindex="-1">
 							<p>{t(lang, `form.${failed}`)}</p>
 							{#if form?.stop}<p>{pick(form.stop, lang)}</p>{/if}
-							{#if failed === 'not-member' && data.about.invite}<p><a href={data.about.invite} target="_blank" rel="noopener">{t(lang, 'apply.discord')}</a></p>{/if}
+							{#if failed === 'not-member' && data.launch.discord}<p><a href={data.launch.discord} target="_blank" rel="noopener">{t(lang, 'home.discord')}</a></p>{/if}
 						</div>
 					{/if}
 					{#each shown as field (field.id)}

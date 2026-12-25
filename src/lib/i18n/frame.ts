@@ -1,8 +1,10 @@
-/** Texts of the frame around the pages, the start page and the error pages. */
+/** Texts of the frame around the pages, and of the error pages. */
 export const frame = {
 	'nav.home': ['Home', 'Start'],
-	'home.title': ['M4U opens in 2027', 'M4U startet 2027'],
-	'home.lede': ['A survival server that stays close to vanilla, for Java Edition. Everyone applies, also if you already play with us.', 'Ein Survival-Server nah an Vanilla, für die Java Edition. Alle bewerben sich, auch wer schon bei uns spielt.'],
+	'nav.rules': ['Rules', 'Regeln'],
+	'nav.discord': ['Discord', 'Discord'],
+	'nav.imprint': ['Imprint', 'Impressum'],
+	'nav.privacy': ['Privacy', 'Datenschutz'],
 
 	'error.notFound': ['This page doesn’t exist', 'Diese Seite gibt es nicht'],
 	'error.forbidden': ['You don’t have access to this page', 'Du hast keinen Zugang zu dieser Seite'],

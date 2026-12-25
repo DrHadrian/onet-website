@@ -16,6 +16,8 @@ npm run demo
 
 Then open http://localhost:3000. Every shared part in today's colours is at http://localhost:3000/kit (only in the demo). The stats show 152 made-up players, sent by a pretend game server that signs its requests like the oStats plugin and also applies changed settings.
 
+**On a phone:** `npm run demo -- phone` also lets devices in your home network in and prints the address to type there. If Windows asks, allow private networks. If it picks the wrong address of your computer, set `DEMO_ADDRESS`.
+
 ## Changing the colours
 
 Everything follows five colours: light and dark, buttons, links, charts, the favicon, the browser's bar and link previews.
@@ -42,6 +44,7 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 | `src/lib/format.ts` | Numbers and dates in the reader's language |
 | `src/lib/server/applications/` | Applications. Players: `forms`, `sending`, `pictures`, `names` (checks with Mojang). Staff: `review`, `results` (message and role), `blocks`, `whitelist` (with second accounts), `phones` and `pushes` (the app). `keeping`: retention, download, deletion |
 | `src/lib/staff.ts` | The pages of the staff area and who sees them |
+| `src/lib/server/content/` | The texts and pictures staff edit |
 | `src/lib/server/site.ts` | Puts the core and the areas together, and runs the work in the background |
 | `src/lib/server/web.ts` | Helpers for pages: logged in, staff, refusals |
 | `src/routes/` | The pages. They only read the request, call the logic and show the result |
@@ -135,6 +138,12 @@ One person can have several. The only proof is the link of `/profile link`: the 
 - If the account was connected with someone else, it leaves them, and they see so under My account until they confirm it, for a month at most.
 - `/profile unlink` in the game disconnects that one account and nothing else. Deleting everything here tells the game server to unlink too.
 - A second account needs two steps: ask for it by name (the team decides, then it is on the whitelist), and connect it from the game to change its settings here.
+
+## Texts and pictures of the site
+
+People with the right "content" change them under **Staff, Content**. What can be edited is one list, `src/lib/content.ts`: a new field is one line there and its label in `src/lib/i18n/content.ts`; the editor, the checks and the preview follow by themselves. The texts the site comes with are in `src/lib/server/content/defaults.ts` and apply until someone saves. Long texts know headings (`## `), lists (`- `) and links (`[words](https://…)`); HTML is never interpreted.
+
+**The launch:** with a time set under "Launch and links", the headline changes by itself when it comes. "Stop the launch" holds everything back until someone lets it go on.
 
 ## Development
 

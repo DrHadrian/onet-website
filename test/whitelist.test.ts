@@ -136,7 +136,7 @@ for (const backend of BACKENDS) describe(`whitelist on ${backend.name}`, () => {
 
 test('this area’s settings say clearly what is wrong', () => {
 	const read = (env: Record<string, string>) => readApplyConfig(new Env(env));
-	assert.deepEqual(read({}), { invite: null, networkToken: null, firebase: null, appUrl: null, appVersion: 0 });
+	assert.deepEqual(read({}), { networkToken: null, firebase: null, appUrl: null, appVersion: 0 });
 	assert.throws(() => read({ NETWORK_TOKEN: 'short' }), /32 characters/);
 	assert.throws(() => read({ APP_URL: 'javascript:alert(1)' }), /https/);
 	assert.throws(() => read({ APP_VERSION: 'v3' }), /APP_VERSION/);

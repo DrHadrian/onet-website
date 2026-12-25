@@ -28,7 +28,14 @@
 	{#if data.stats.published === null}
 		<section class="state">
 			<h1>{t(lang, 'stats.nothing.title')}</h1>
-			<p>{t(lang, 'stats.nothing.body')}</p>
+			<p class="lede">{t(lang, data.launch.open ? 'stats.nothing.body' : 'stats.before.body')}</p>
 		</section>
-	{:else}{@render children()}{/if}
+		{#if !data.launch.open}
+			<section class="section"><h2>{t(lang, 'stats.before.what')}</h2><p>{t(lang, 'stats.before.list')}</p></section>
+			<section class="section"><h2>{t(lang, 'stats.before.you')}</h2><p>{t(lang, 'stats.before.you.body')}</p></section>
+		{/if}
+	{:else}
+		{#if !data.launch.open}<p class="alert">{t(lang, 'stats.before.note')}</p>{/if}
+		{@render children()}
+	{/if}
 </div>

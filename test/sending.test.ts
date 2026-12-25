@@ -206,10 +206,10 @@ test('without a bot nobody can be checked, so nothing is sent', async () => {
 });
 
 test('an area that can’t start is off; nobody is deleted or forgotten halfway meanwhile', () => quietly(async () => {
-	const w = await world(BACKENDS[0].url, { DISCORD_INVITE: 'discord.gg/onet' });
+	const w = await world(BACKENDS[0].url, { APP_URL: 'o-net.live/app' });
 	try {
 		assert.equal(w.site.applications, null);
-		assert.match(w.site.broken.applications, /DISCORD_INVITE must start with https/);
+		assert.match(w.site.broken.applications, /APP_URL must start with https/);
 		const player = await w.as(PLAYER);
 		await assert.rejects(w.site.core.accounts.remove(player), /is off/);
 		await assert.rejects(w.site.core.accounts.exportOf(player), /is off/);

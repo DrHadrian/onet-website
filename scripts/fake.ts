@@ -31,8 +31,9 @@ export class Fake {
 		});
 	});
 
-	async start(port = 0): Promise<string> {
-		await new Promise<void>((done, failed) => { this.server.once('error', failed); this.server.listen(port, '127.0.0.1', done); });
+	/** `host` 0.0.0.0 also lets other devices in the network in. */
+	async start(port = 0, host = '127.0.0.1'): Promise<string> {
+		await new Promise<void>((done, failed) => { this.server.once('error', failed); this.server.listen(port, host, done); });
 		return `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
 	}
 	/** The settings that point the site at these services. */

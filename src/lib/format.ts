@@ -9,8 +9,10 @@ export const percent = (ratio: number, lang: Lang): string => new Intl.NumberFor
 /** "2 Mar 2026", "02.03.2026" */
 export const day = (at: number, lang: Lang, timeZone: string): string => new Intl.DateTimeFormat(locale(lang), { dateStyle: 'medium', timeZone }).format(at);
 export const moment = (at: number, lang: Lang, timeZone: string): string => new Intl.DateTimeFormat(locale(lang), { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(at);
-/** "2 March 2026", "2. März 2026" */
+/** "2 March 2026", "2. März 2026", for sentences. */
 export const longDay = (at: number, lang: Lang, timeZone: string): string => new Intl.DateTimeFormat(locale(lang), { dateStyle: 'long', timeZone }).format(at);
+/** "1 March 2027 at 18:00", for sentences. */
+export const longMoment = (at: number, lang: Lang, timeZone: string): string => new Intl.DateTimeFormat(locale(lang), { dateStyle: 'long', timeStyle: 'short', timeZone }).format(at);
 /** A date without a time, as a date field gives it (2027-01-31). It is the same day everywhere. */
 export const plainDate = (value: string, lang: Lang): string => day(Date.parse(`${value}T00:00:00Z`), lang, 'UTC');
 

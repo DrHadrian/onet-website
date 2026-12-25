@@ -54,6 +54,7 @@
 .board-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--section-gap-s) var(--gap-columns); }
 .board-index .section { margin-top: 0; }
 .after-tabs { margin-top: var(--space-xl); }
+.after-tabs > .alert { margin-bottom: var(--space-lg); }
 .pickers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-md); align-items: end; max-width: 48rem; }
 .versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-lg); align-items: center; padding: var(--space-lg) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
 .versus > * { min-width: 0; max-width: 100%; }

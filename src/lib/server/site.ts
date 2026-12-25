@@ -4,6 +4,7 @@
  */
 import { Applications, type Push } from './applications/index.ts';
 import type { User } from './core/accounts.ts';
+import { Content, fallback, type Published } from './content/index.ts';
 import { Env, type Config } from './core/config.ts';
 import { Core, type Area } from './core/core.ts';
 import { Stats } from './stats/index.ts';
@@ -23,6 +24,8 @@ export class Site {
 	stats: Stats | null = null;
 	applications: Applications | null = null;
 
+	content: Content | null = null;
+
 	private constructor(core: Core) { this.core = core; }
 
 	static async open(config: Config, { now, env: given = process.env, push }: Options = {}): Promise<Site> {
@@ -30,6 +33,7 @@ export class Site {
 		const site = new Site(await Core.open(config, now));
 		site.stats = await site.add('stats', (core) => Stats.open(core, env));
 		site.applications = await site.add('applications', (core) => Applications.open(core, env, push));
+		site.content = await site.add('content', Content.open);
 		return site;
 	}
 
@@ -78,6 +82,9 @@ export function site(config: Config): Promise<Site> {
 	});
 	return current;
 }
+
+/** The texts for a page. Always there, also while the database or the area is away. */
+export const published = (site: Site | null, config: Config, previewFor: User | null = null): Promise<Published> => site?.content?.published(previewFor) ?? Promise.resolve(fallback(config.timeZone));
 
 /** Runs `task` again and again, never twice at the same time; an error never ends the loop. */
 function loop(name: string, every: number, task: () => Promise<unknown>): void {
