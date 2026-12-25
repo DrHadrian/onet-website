@@ -15,6 +15,7 @@ export const account = {
 	'me.data': ['Your data', 'Deine Daten'],
 	'me.data.body': ['The file has everything this website keeps about you.', 'In der Datei steht alles, was diese Website über dich speichert.'],
 	'me.data.get': ['Download my data', 'Meine Daten herunterladen'],
+	'me.data.off': ['A part of this website is out of order. Until it works again, your data can’t be downloaded or deleted completely. Try it again later.', 'Ein Teil dieser Website ist gerade gestört. Bis er wieder läuft, lassen sich deine Daten nicht vollständig herunterladen oder löschen. Versuch es später noch einmal.'],
 	'me.delete': ['Delete my account', 'Mein Konto löschen'],
 	'me.delete.body': ['This deletes your account here and everything that belongs to it. It can’t be undone.', 'Das löscht dein Konto hier und alles, was dazugehört. Es lässt sich nicht rückgängig machen.'],
 	'me.delete.sure': ['Yes, delete everything', 'Ja, alles löschen']

@@ -211,8 +211,8 @@ test('an area that can’t start is off; nobody is deleted or forgotten halfway 
 		assert.equal(w.site.applications, null);
 		assert.match(w.site.broken.applications, /APP_URL must start with https/);
 		const player = await w.as(PLAYER);
-		await assert.rejects(w.site.core.accounts.remove(player), /is off/);
-		await assert.rejects(w.site.core.accounts.exportOf(player), /is off/);
+		await assert.rejects(w.site.core.accounts.remove(player), refused('incomplete'));
+		await assert.rejects(w.site.core.accounts.exportOf(player), refused('incomplete'));
 		w.clock.now += 90 * DAY;
 		await w.site.core.tidy();
 		assert.equal((await w.site.core.db.all(`SELECT id FROM ${w.site.core.t.users}`)).length, 1);
