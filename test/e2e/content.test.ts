@@ -232,9 +232,10 @@ test('someone else saved first: nothing is lost or overwritten', async () => {
 	await one.context().close(); await two.context().close();
 });
 
-test('the content can’t start: the pages show the texts the site comes with, everything else goes on', async () => {
+test('the content can’t start: the pages show the texts the site comes with, everything else goes on', async (t) => {
 	const other = new Site(3252, { ...fake.settings(services), DATABASE_URL: `sqlite:${join(folder, 'newer.db')}`, OWNER_IDS: OWNER, DATA_DIR: folder });
 	await other.prepare(async ({ core }) => { await core.db.run(`UPDATE ${core.config.database.prefix}versions SET version = 99 WHERE area = 'content'`); });
+	t.after(() => other.stop());
 	await other.start();
 	assert.deepEqual((await (await fetch(`${other.base}/api/health`)).json() as { broken: string[] }).broken, ['content']);
 	assert.match(await (await fetch(other.base)).text(), /M4U opens in 2027/);
@@ -243,7 +244,7 @@ test('the content can’t start: the pages show the texts the site comes with, e
 	assert.equal((await page.goto(`${other.base}/staff/content`))!.status(), 503);
 	await page.goto(`${other.base}/staff/settings`);
 	await page.getByText('A part of the website is off: content.').waitFor();
-	assert.equal((await page.request.get(`${other.base}/me/data`)).status(), 500, 'a download without a part would look complete');
+	assert.equal((await page.request.get(`${other.base}/me/data`, { maxRedirects: 0 })).headers().location, '/me#data', 'a download without a part would look complete');
 	assert.ok(await other.stop());
 	assert.ok(other.problems.some((p) => p.includes('newer version')), 'the log says why');
 });

@@ -148,7 +148,8 @@ export class Whitelist {
 			await db.run(`UPDATE ${this.t.accounts} SET status = ?, decided_at = ?, active = ? WHERE id = ?`, [to, now, to === 'allowed' ? 1 : null, id]);
 			await this.core.jobs.cancel(db, id, 'all');
 			await this.core.jobs.add(db, TOLD, id, {}, now);
-			await this.core.log(db, user, `account.${to}`, id, `${row.mc_name} (${row.user_name})`);
+			// Without whose it is: the history stays for a year, also after the player deleted their account.
+			await this.core.log(db, user, `account.${to}`, id, row.mc_name);
 		});
 	}
 

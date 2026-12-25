@@ -7,6 +7,7 @@ import type { User } from './core/accounts.ts';
 import { Content, fallback, type Published } from './content/index.ts';
 import { Env, type Config } from './core/config.ts';
 import { Core, type Area } from './core/core.ts';
+import { Refused } from './core/errors.ts';
 import { Stats } from './stats/index.ts';
 
 export interface Options {
@@ -60,7 +61,7 @@ export class Site {
 
 /** While an area is off, nobody is forgotten halfway and no download lacks a part without saying so. */
 function standIn(name: string): Area {
-	const off = async (): Promise<never> => { throw new Error(`the area "${name}" is off, so this can't be complete`); };
+	const off = async (): Promise<never> => { throw new Refused('incomplete'); };
 	return { name, exportOf: off, forget: off, needs: async () => true };
 }
 

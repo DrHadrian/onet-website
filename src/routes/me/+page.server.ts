@@ -26,7 +26,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		name: user.name, sent: url.searchParams.has('sent'), connected: url.searchParams.get('connected'),
 		minecraft: await minecraft(site, user), moved: await core.players.movedFrom(user.id),
-		// While an area is off, only its part of the page is missing.
+		// While an area is off, its part of the page is missing, and nobody's data can be downloaded or deleted.
+		complete: Object.keys(site.broken).length === 0,
 		applications: await applications?.sending.mine(user.id) ?? null,
 		settings: stats === null ? null : await Promise.all((await core.players.of(user.id)).map(async ({ uuid, name }) => ({ ...await stats.account(uuid), uuid, name })))
 	};
@@ -51,7 +52,8 @@ export const actions = {
 	delete: async ({ request, locals, url, cookies }) => {
 		const user = signedIn(locals, url);
 		if ((await request.formData()).get('sure') !== 'yes') return fail(400, { part: 'data' as const, refused: 'unsure' });
-		await ready(locals).core.accounts.remove(user);
+		const result = await orFail(() => ready(locals).core.accounts.remove(user));
+		if (!result.ok) return fail(503, { part: 'data' as const, refused: result.failure.data.refused });
 		cookies.delete(SESSION, { path: '/' });
 		redirect(303, '/');
 	}

@@ -36,7 +36,8 @@ export class Keeping {
 	/**
 	 * A block stays, so it can't be escaped this way. So do the votes behind a decision, until the application goes.
 	 * Whoever was accepted stays on the whitelist (Adrian, 24 Dec): of an accepted application only the Minecraft account and
-	 * the result are kept, with their allowed second accounts, under a made-up id that no Discord account can have.
+	 * the result are kept, with their allowed second accounts, under a made-up id that no Discord account can have. The age of
+	 * the Discord account goes too: together with the date it would nearly say which one it was.
 	 */
 	async forget(userId: string): Promise<void> {
 		const { db, jobs } = this.core;
@@ -45,7 +46,7 @@ export class Keeping {
 		let kept = false;
 		for (const { id, status, form_id } of await db.all<Pick<ApplicationRow, 'id' | 'status' | 'form_id'>>(`SELECT id, status, form_id FROM ${this.t.applications} WHERE user_id = ?`, [userId])) {
 			if (status !== 'accepted' || !whitelist.has(form_id)) { await this.erase(id); continue; }
-			await this.strip(id, (tx) => tx.run(`UPDATE ${this.t.applications} SET user_id = ?, user_name = '', search = LOWER(COALESCE(mc_name, '')), active = NULL WHERE id = ?`, [gone, id]).then(() => jobs.cancel(tx, id, 'all')));
+			await this.strip(id, (tx) => tx.run(`UPDATE ${this.t.applications} SET user_id = ?, user_name = '', discord_days = 0, search = LOWER(COALESCE(mc_name, '')), active = NULL WHERE id = ?`, [gone, id]).then(() => jobs.cancel(tx, id, 'all')));
 			kept = true;
 		}
 		await this.parts.pictures.deleteLoose({ userId });

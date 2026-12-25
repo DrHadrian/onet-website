@@ -23,17 +23,19 @@
 <Accounts {...data.minecraft} moved={data.moved} connected={data.connected} loose={data.settings !== null} refused={refused('minecraft')} {lang} timeZone={data.timeZone} />
 {#if data.settings?.length}<Settings accounts={data.settings} refused={refused('settings')} {lang} />{/if}
 
-<section class="section">
+<section class="section" id="data">
 	<h2>{t(lang, 'me.data')}</h2>
-	<p>{t(lang, 'me.data.body')}</p>
-	<div><a class="btn btn--quiet" href="/me/data" download>{t(lang, 'me.data.get')}</a></div>
-	<details class="disclose">
-		<summary>{t(lang, 'me.delete')}</summary>
-		<form class="disclose__body" method="POST" action="?/delete">
-			<p>{t(lang, 'me.delete.body')}</p>
-			{#if data.applications?.length}<p>{t(lang, 'mine.lose')}</p>{/if}
-			<label class="tick"><input type="checkbox" name="sure" value="yes" required />{t(lang, 'me.delete.sure')}</label>
-			<button class="btn btn--danger" type="submit">{t(lang, 'me.delete')}</button>
-		</form>
-	</details>
+	{#if data.complete}
+		<p>{t(lang, 'me.data.body')}</p>
+		<div><a class="btn btn--quiet" href="/me/data">{t(lang, 'me.data.get')}</a></div>
+		<details class="disclose">
+			<summary>{t(lang, 'me.delete')}</summary>
+			<form class="disclose__body" method="POST" action="?/delete">
+				<p>{t(lang, 'me.delete.body')}</p>
+				{#if data.applications?.length}<p>{t(lang, 'mine.lose')}</p>{/if}
+				<label class="tick"><input type="checkbox" name="sure" value="yes" required />{t(lang, 'me.delete.sure')}</label>
+				<button class="btn btn--danger" type="submit">{t(lang, 'me.delete')}</button>
+			</form>
+		</details>
+	{:else}<p class="alert alert--warn">{t(lang, 'me.data.off')}</p>{/if}
 </section>

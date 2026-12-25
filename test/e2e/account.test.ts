@@ -5,17 +5,18 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Fake, snowflake } from '../../scripts/fake.ts';
-import { lookOver, shot, Site } from './site.ts';
+import { everyLook, lookOver, shot, Site } from './site.ts';
 
 const PLAYER = snowflake(Date.now() - 400 * 86_400_000, 2);
 const folder = mkdtempSync(join(tmpdir(), 'onet-e2e-'));
 const fake = new Fake();
 let site: Site;
+let services: Record<string, string>;
 
 before(async () => {
-	const services = await fake.start();
+	services = fake.settings(await fake.start());
 	fake.users.set(PLAYER, { id: PLAYER, name: 'Lune', roles: [] });
-	site = new Site(3221, { ...fake.settings(services), DATABASE_URL: process.env.E2E_DATABASE ?? `sqlite:${join(folder, 'e2e.db')}`, DATABASE_PREFIX: `e${Date.now().toString(36)}_`, DATA_DIR: folder });
+	site = new Site(3221, { ...services, DATABASE_URL: process.env.E2E_DATABASE ?? `sqlite:${join(folder, 'e2e.db')}`, DATABASE_PREFIX: `e${Date.now().toString(36)}_`, DATA_DIR: folder });
 	await site.start();
 });
 after(async () => {
@@ -43,6 +44,8 @@ test('log in from the header, look at My account, log out', async () => {
 	assert.ok(cookies.httpOnly && cookies.sameSite === 'Lax');
 	assert.equal((await page.goto(`${site.base}/`))!.headers()['cache-control'], 'private, no-store');
 	await page.goto(`${site.base}/me`);
+	const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download my data' }).click()]);
+	assert.equal(file.suggestedFilename(), 'o-net-data.json');
 	await page.getByRole('button', { name: 'Log out' }).click();
 	await page.waitForURL(`${site.base}/`);
 	await page.getByRole('link', { name: 'Log in' }).waitFor();
@@ -100,6 +103,30 @@ test('Discord is down: people stay logged in, a new login says so', async () => 
 	fake.discordDown = false;
 	await page.context().close(); await stranger.context().close();
 	assert.deepEqual(await (await fetch(`${site.base}/api/health`)).json(), { ok: true, database: true, broken: [] });
+});
+
+test('an area is off: My account says why data can’t be downloaded or deleted, and nothing is lost', async (t) => {
+	const half = new Site(3223, { ...services, DATABASE_URL: `sqlite:${join(folder, 'half.db')}`, DATA_DIR: folder, OSTATS_SECRET: 'short' });
+	t.after(() => half.stop());
+	await half.start();
+	for (const [locale, said, sure] of [['en-GB', 'your data can’t be downloaded or deleted completely. Try it again later.', 'Delete my account'], ['de-DE', 'lassen sich deine Daten nicht vollständig herunterladen oder löschen. Versuch es später noch einmal.', 'Mein Konto löschen']]) {
+		const page = await half.person(fake, PLAYER, { locale });
+		await page.getByText(said).waitFor();
+		assert.equal(await page.getByText(sure).count(), 0, 'no button that can’t work');
+		await everyLook(page, `me-area-off-${locale.slice(0, 2)}`);
+		// Someone who had the page open since before still has the old buttons.
+		await page.goto(`${half.base}/me/data`);
+		assert.equal(page.url(), `${half.base}/me#data`);
+		await page.getByText(said).waitFor();
+		const answer = await page.request.post(`${half.base}/me?/delete`, { form: { sure: 'yes' }, headers: { origin: half.base, accept: 'text/html', 'accept-language': locale } });
+		assert.equal(answer.status(), 503);
+		assert.match(await answer.text(), new RegExp(said));
+		await page.reload();
+		await page.getByText('Lune').waitFor();
+		await page.context().close();
+	}
+	assert.ok(await half.stop());
+	assert.deepEqual(half.problems.filter((p) => !p.includes('OSTATS_SECRET needs at least 32 characters')), []);
 });
 
 test('the database is down: the start page still works, the rest says so', async () => {

@@ -57,7 +57,7 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 - **An area** is a folder next to it. It uses the core, and another area only through that area's `index.ts`. Pages do the same. `test/structure.test.ts` fails otherwise.
 - An area registers itself with an `Area` (in `core/core.ts`): what it keeps about someone, how to delete it, what to tidy up, whose heads it shows. So a person's download and deletion always cover everything.
 - **Every area has its own tables**, `<prefix><area>_<table>`, and its own version number. A change raises `version` and adds a step.
-- If an area can't start, it is off and the others keep working; its pages answer 503, and accounts can't be downloaded or deleted until it is back, because its part would be missing. If the database is away, the start page still works and the site tries again.
+- If an area can't start, it is off and the others keep working; its pages answer 503, and accounts can't be downloaded or deleted until it is back, because its part would be missing (My account says so). If the database is away, the start page still works and the site tries again.
 - An area reads its own settings in its `config.ts`, with `Env` from `core/config.ts`.
 - An area adds its lines to "Connections" on the settings page with `health()`, and their words as `health.<name>` in the texts.
 - Logic is plain TypeScript without SvelteKit, so `npm test` runs it directly.
@@ -114,7 +114,7 @@ Rights follow the Discord roles within five minutes. If Discord is down, the las
 | Accepted: answers, pictures, votes, comments | The form's setting (0 = until deleted); name, account and result stay for the whitelist |
 | Second accounts | Until the player gives them up or has no application any more; refused ones 30 days |
 | Blocked players | Discord id and name until unblocked, also after deleting the account |
-| Deleting the account | Everything goes, except: an accepted application on a whitelist form keeps the Minecraft account and the result, and allowed second accounts stay, under a made-up id instead of the Discord id, so the player stays on the whitelist |
+| Deleting the account | Everything goes, except: an accepted application on a whitelist form keeps the Minecraft account, the form, the result and the dates, and allowed second accounts stay, under a made-up id instead of the Discord id, so the player stays on the whitelist until staff take them off (opening the application again and rejecting it deletes it like any rejected one) |
 | Taken back | 7 days |
 | Unfinished forms and their pictures | 30 days after the last change |
 
@@ -162,7 +162,7 @@ docker run -d --name onet-website --restart unless-stopped --env-file .env -v on
 
 **Search engines** may show Home, Apply, Rules, Imprint and Privacy. The list is `src/lib/server/search.ts`; every other answer says "don't show", so players can't be found by name.
 
-**Private things stay private:** `test/e2e/privacy.test.ts` fills every application, comment, draft and setting with words that are nowhere else, asks for every address there is (it reads the folders, so new pages are included) and fails when a stranger, another player or staff without the right gets one of them.
+**Private things stay private:** `test/e2e/privacy.test.ts` fills every application, comment, draft and setting with words that are nowhere else, asks for every address there is (it reads the folders, so new pages are included) and fails when a stranger, another player or staff without the right gets one of them. It also sends every action and every changing interface there is, and uses the app's interface without a login; nothing may come back or change.
 
 ## Development
 
