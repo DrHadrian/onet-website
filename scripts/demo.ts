@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { documents, play } from './demo-stats.ts';
+import { documents, play, STAR } from './demo-stats.ts';
 import { UNDO } from '../src/lib/server/applications/index.ts';
 import { readConfig } from '../src/lib/server/core/config.ts';
 import { Site } from '../src/lib/server/site.ts';
@@ -41,10 +41,11 @@ async function gameServer(): Promise<void> {
 	while (!await fetch(`${SITE}/api/health`).then((r) => r.ok, () => false)) await new Promise((r) => setTimeout(r, 200));
 	const plugin = new Plugin(SITE, SECRET);
 	await plugin.full(documents());
+	fake.gameLink = () => `${SITE}/login#t=${plugin.link(STAR)}`;
 	setInterval(() => { play(plugin).catch((error: Error) => console.error('The pretend game server failed:', error.message)); }, 3_000);
 }
 await gameServer();
-console.log(`Open ${SITE}. Logging in asks who you want to be; nothing is sent to the real Discord.\nEvery player and number in the stats is made up. All parts of the kit are at ${SITE}/kit.`);
+console.log(`Open ${SITE}. Logging in asks who you want to be; nothing is sent to the real Discord.\n${services}/game-link does what a click on the link of /profile link does in the game, for ${STAR.name}.\nEvery player and number in the stats is made up. All parts of the kit are at ${SITE}/kit.`);
 
 /** Made-up data, written with the site's own logic. */
 async function fill(): Promise<void> {
@@ -75,7 +76,7 @@ async function fill(): Promise<void> {
 		if (name !== 'Hollow') continue;
 		await review.vote(await login(owner), application, 'accept');
 		clock += UNDO;
-		await area.requestAccount(await login(id), 'Hollow_alt');
+		await area.whitelist.request(await login(id), 'Hollow_alt');
 	}
 	await open.core.db.close();
 }

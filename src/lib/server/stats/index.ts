@@ -86,9 +86,9 @@ export class Stats implements Area {
 		})));
 	}
 
-	/** The published stats stay: they come from the game server, which sends them again anyway. */
+	/** The server is told, so it stops sending the private documents. The published stats stay: they come from the game, whatever this website knows. */
 	async forget(userId: string): Promise<void> {
-		for (const { uuid } of await this.core.players.of(userId)) await this.store.dropChanges(this.core.db, uuid);
+		for (const { uuid } of await this.core.players.of(userId)) await this.unlink(userId, uuid);
 	}
 
 	async tidy(): Promise<void> {

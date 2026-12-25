@@ -16,7 +16,7 @@ import { Results } from './results.ts';
 import { Review } from './review.ts';
 import { Sending } from './sending.ts';
 import { AREA, schema, tables, type Tables } from './tables.ts';
-import { Whitelist, type AccountRequest } from './whitelist.ts';
+import { Whitelist } from './whitelist.ts';
 
 export type { ShownAnswer } from './answers.ts';
 export type { Push } from './firebase.ts';
@@ -70,13 +70,6 @@ export class Applications implements Area {
 		return area;
 	}
 
-	// ---------------------------------------------------------------- second accounts, for My account
-
-	/** Asks for another Minecraft account. Refused: `forbidden` (not accepted), `blocked`, `invalid` (no such name), `unreachable` (Mojang), `active` (on the list or asked for), `too-many`. */
-	requestAccount(user: User, name: string): Promise<AccountRequest> { return this.whitelist.request(user, name); }
-	requestsOf(userId: string): Promise<AccountRequest[]> { return this.whitelist.requestsOf(userId); }
-	cancelRequest(user: User, id: string): Promise<void> { return this.whitelist.cancel(user, id); }
-
 	// ---------------------------------------------------------------- the staff app
 
 	/** What the app needs for notifications; null while they are off or the account file can't be read. */
@@ -96,10 +89,11 @@ export class Applications implements Area {
 	sessionEnded(key: string): Promise<void> { return this.phones.forgetDevice(key); }
 	tidy(): Promise<void> { return this.keeping.tidy(); }
 
-	/** Staff who review see the heads of people who applied or asked for an account. */
+	/** Staff who review see the heads of people who applied or asked for an account; everyone else only their own. */
 	async showsHead(uuid: string, visitor: User | null): Promise<boolean> {
-		if (visitor === null || !visitor.rights.includes('view')) return false;
-		for (const table of [this.t.applications, this.t.accounts]) if (await this.core.db.get(`SELECT id FROM ${table} WHERE mc_uuid = ? LIMIT 1`, [uuid]) !== undefined) return true;
+		if (visitor === null) return false;
+		const all = visitor.rights.includes('view');
+		for (const table of [this.t.applications, this.t.accounts]) if (await this.core.db.get(`SELECT id FROM ${table} WHERE mc_uuid = ?${all ? '' : ' AND user_id = ?'} LIMIT 1`, all ? [uuid] : [uuid, visitor.id]) !== undefined) return true;
 		return false;
 	}
 

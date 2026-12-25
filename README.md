@@ -127,6 +127,15 @@ adb reverse tcp:3001 tcp:3001   # the pretend Discord
 
 In the app, tap "Change address", enter `http://localhost:3000`, link, and log in as "Adrian". After unplugging the phone, run both lines again. `PORT=…` moves the demo to another port (the pretend Discord takes the next one).
 
+## Minecraft accounts
+
+One person can have several. The only proof is the link of `/profile link`: the plugin signs it, it works once and for five minutes. A name never joins anything.
+
+- The link is `/login#t=…`. Browsers send the part behind the `#` to nobody; the login page takes it out of the address and posts it to `/me/connect`, where it waits in a cookie while the person logs in with Discord. It is used only when they say that the account is theirs.
+- If the account was connected with someone else, it leaves them, and they see so under My account until they confirm it, for a month at most.
+- `/profile unlink` in the game disconnects that one account and nothing else. Deleting everything here tells the game server to unlink too.
+- A second account needs two steps: ask for it by name (the team decides, then it is on the whitelist), and connect it from the game to change its settings here.
+
 ## Development
 
 | Command | What |
