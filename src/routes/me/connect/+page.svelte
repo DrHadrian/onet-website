@@ -6,7 +6,7 @@
 	const reason = $derived(form?.reason ?? (data.link && !data.link.ok ? data.link.reason : null));
 </script>
 
-<svelte:head><title>{t(lang, 'connect.title')}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{t(lang, 'connect.title')}: o-net</title></svelte:head>
 <section class="state">
 	<h1>{t(lang, 'connect.title')}</h1>
 	{#if reason !== null}<p class="alert alert--error" role="alert">{t(lang, `connect.${reason}`)}</p>

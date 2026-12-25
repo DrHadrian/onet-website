@@ -5,7 +5,7 @@
 	const title = $derived(t(lang, page.status === 404 ? 'error.notFound' : page.status === 403 ? 'error.forbidden' : 'error.title'));
 </script>
 
-<svelte:head><title>{title}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{title}: o-net</title></svelte:head>
 <section class="state">
 	<h1>{title}</h1>
 	{#if page.status >= 500}<p>{t(lang, 'error.body')}</p>{/if}

@@ -168,7 +168,7 @@ export class SkinCache {
 }
 
 /** An empty picture: the plain tile behind it shows, with or without scripts. The same for "no such player" and "not yours to see". */
-const EMPTY = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const EMPTY = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQI12NgYGBgAAAABQABXvMqOgAAAABJRU5ErkJggg==', 'base64');
 
 /** The answer for a head or skin: the image, 304 when it's unchanged, or the empty picture. `shared` false: seen only when logged in. */
 export function imageResponse(image: Image | null, request: Request, shared = true): Response {

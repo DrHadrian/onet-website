@@ -5,6 +5,8 @@
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { upstreamUrl } from '../src/lib/server/core/heads.ts';
+import { lookup } from '../src/lib/server/core/minecraft.ts';
 
 const EPOCH = 1_420_070_400_000n;
 export const snowflake = (at: number, n = 1): string => String(((BigInt(at) - EPOCH) << 22n) + BigInt(n));
@@ -20,6 +22,9 @@ export class Fake {
 	current = '';
 	discordDown = false;
 	mojangDown = false;
+	/** The demo: names it doesn't know are looked up at the real Mojang, and their heads come from the real skin service. Offline, any name works. */
+	real: { mojang: string; head: string; body: string } | null = null;
+	private readonly found = new Set<string>();
 	/** The demo's game: where a click on the link of `/profile link` leads. */
 	gameLink: (() => string) | null = null;
 	private logins = 0;
@@ -53,9 +58,19 @@ export class Fake {
 		if (path === '/game-link' && this.gameLink !== null) return { status: 302, location: this.gameLink() };
 		if (path.startsWith('/mojang/')) {
 			if (this.mojangDown) return { status: 503 };
-			const name = [...this.accounts.keys()].find((n) => n.toLowerCase() === decodeURIComponent(path.slice(8)).toLowerCase());
+			const asked = decodeURIComponent(path.slice(8));
+			const name = [...this.accounts.keys()].find((n) => n.toLowerCase() === asked.toLowerCase());
+			if (name === undefined && this.real !== null) {
+				const player = await lookup(this.real.mojang, asked);
+				if (player.state === 'unknown') return { status: 404, body: {} };
+				if (player.state === 'unreachable') return { status: 200, body: { id: Fake.uuid(asked.toLowerCase()), name: asked } };
+				this.found.add(player.uuid);
+				return { status: 200, body: { id: player.uuid.replaceAll('-', ''), name: player.name } };
+			}
 			return name === undefined ? { status: 404, body: {} } : { status: 200, body: { id: Fake.uuid(this.accounts.get(name)!), name } };
 		}
+		const [, kind, uuid, size] = /^\/(head|body)\/([^/]+)(?:\/(\d+))?$/.exec(path) ?? [];
+		if (this.real !== null && this.found.has(uuid)) return { status: 302, location: upstreamUrl(kind === 'head' ? this.real.head : this.real.body, uuid, Number(size)) };
 		if (path === '/authorize') {
 			const user = this.current || url.searchParams.get('as');
 			if (!user) {

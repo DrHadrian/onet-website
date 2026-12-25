@@ -48,6 +48,25 @@ for (const backend of BACKENDS) describe(`whitelist on ${backend.name}`, () => {
 		assert.deepEqual((await w.site.core.history(owner)).filter((h) => h.action.startsWith('account.')).map((h) => h.action), ['account.taken', 'account.allowed']);
 	});
 
+	it('an accepted player who deletes their account stays on the whitelist, with nothing else kept', async () => {
+		await w.form();
+		const application = await accept(PLAYER, 'Lunevik');
+		const [owner, player] = [await w.as(OWNER), await w.as(PLAYER)];
+		const { id } = await w.apply.whitelist.request(player, 'mossbeard');
+		await w.apply.whitelist.decide(owner, id, true);
+		await w.apply.whitelist.request(player, 'kitebox');
+		await w.apply.review.comment(owner, application, 'Builds well.');
+		await w.site.core.accounts.remove(player);
+		assert.deepEqual(await names(), ['Lunevik', 'mossbeard'], 'still let in, the waiting request is gone');
+		for (const table of Object.values(w.apply.t)) assert.ok(!JSON.stringify(await w.site.core.db.all(`SELECT * FROM ${table}`)).includes(PLAYER), table);
+		const kept = await w.site.core.db.get<{ answers: string; user_name: string; user_id: string }>(`SELECT answers, user_name, user_id FROM ${w.apply.t.applications} WHERE id = ?`, [application]);
+		assert.deepEqual([kept?.answers, kept?.user_name, kept?.user_id.startsWith('gone-')], ['{}', '', true]);
+		assert.deepEqual(await w.site.core.db.all(`SELECT * FROM ${w.apply.t.comments}`), []);
+		w.clock.now += 31 * DAY;
+		await w.site.core.tidy();
+		assert.deepEqual(await names(), ['Lunevik', 'mossbeard'], 'tidying keeps them');
+	});
+
 	it('refusing says so, in the player’s language, and leaves room for another', async () => {
 		await w.form();
 		await accept(PLAYER, 'Lunevik');

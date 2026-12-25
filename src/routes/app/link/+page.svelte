@@ -6,7 +6,7 @@
 	const link = $derived(form && 'link' in form ? form.link : null);
 </script>
 
-<svelte:head><title>{t(lang, 'app.title')}</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{t(lang, 'app.title')}</title></svelte:head>
 <section class="state">
 	{#if link}
 		<h1>{t(lang, 'app.done')}</h1>

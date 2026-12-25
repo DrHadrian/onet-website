@@ -331,15 +331,15 @@ test('the phone app: linking, and every request exactly as Api.kt makes it', asy
 	await page.context().close();
 });
 
-test('a player deletes the account and leaves the whitelist', async () => {
+test('a player deletes the account and stays on the whitelist', async () => {
 	const page = await site.person(fake, PLAYER);
 	await page.locator('summary', { hasText: 'Delete my account' }).click();
-	await page.getByText('you lose your place on the whitelist').waitFor();
+	await page.getByText('you stay on the whitelist').waitFor();
 	await page.getByLabel('Yes, delete everything').check();
 	await page.getByRole('button', { name: 'Delete my account' }).click();
 	await page.waitForURL(`${site.base}/`);
 	const body = await (await fetch(`${site.base}/api/network/accepted`, { headers: { authorization: `Bearer ${NETWORK}` } })).json() as { players: { name: string }[] };
-	assert.deepEqual(body.players.map((p) => p.name), ['mossbeard']);
+	assert.deepEqual(body.players.map((p) => p.name).sort(), ['Lunevik', 'mossbeard']);
 	await page.context().close();
 });
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readConfig } from '../src/lib/server/core/config.ts';
-import { cookieOptions, headers, localPath, ownProof, readPrefs, sameSite, writePrefs } from '../src/lib/server/core/requests.ts';
+import { cookieOptions, headers, localPath, ownProof, readBody, readPrefs, sameSite, writePrefs } from '../src/lib/server/core/requests.ts';
 
 const LIVE = 'https://o-net.live';
 const request = (method: string, given: Record<string, string> = {}) => new Request('http://localhost:3000/me', { method, headers: { host: 'localhost:3000', ...given } });
@@ -65,4 +65,13 @@ test('settings: an empty one counts as not set, a wrong one says what to fix', (
 		[{ ...discord, DISCORD_BOT_TOKEN: 'x' }, /DISCORD_GUILD_ID must be set/], [{ TIME_ZONE: 'Berlin' }, /TIME_ZONE "Berlin"/], [{ DATABASE_URL: 'postgres://x' }, /DATABASE_URL must start/], [{ DATABASE_PREFIX: 'a-b;' }, /DATABASE_PREFIX/], [{ HEAD_URL: 'javascript:1' }, /HEAD_URL must start/]
 	];
 	for (const [env, message] of wrong) assert.throws(() => readConfig(env), message);
+});
+
+test('a body is read up to its limit, also without a length header', async () => {
+	const stream = (sizes: number[]) => new ReadableStream<Uint8Array>({ start(c) { for (const n of sizes) c.enqueue(new Uint8Array(n)); c.close(); } });
+	const post = (sizes: number[], given: Record<string, string> = {}) => new Request('http://localhost:3000/x', { method: 'POST', body: stream(sizes), headers: given, duplex: 'half' } as RequestInit);
+	assert.equal((await readBody(post([4, 6]), 10))?.length, 10);
+	assert.equal(await readBody(post([4, 7]), 10), null, 'too long, chunked');
+	assert.equal(await readBody(post([1], { 'content-length': '11' }), 10), null, 'too long by its header');
+	assert.equal((await readBody(new Request('http://localhost:3000/x', { method: 'POST' }), 10))?.length, 0, 'no body');
 });

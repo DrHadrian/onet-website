@@ -16,7 +16,7 @@
 	});
 </script>
 
-<svelte:head><title>{t(lang, 'login.title')}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{t(lang, 'login.title')}: o-net</title></svelte:head>
 <section class="state">
 	{#if token !== ''}
 		<h1>{t(lang, 'connect.title')}</h1>

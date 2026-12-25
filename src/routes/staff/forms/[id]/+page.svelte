@@ -67,7 +67,7 @@
 </script>
 
 <svelte:window onbeforeunload={(e) => { if (dirty) e.preventDefault(); }} />
-<svelte:head><title>{pick(def.title, lang)}: {t(lang, 'forms.edit')}, o-net</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{pick(def.title, lang)}: {t(lang, 'forms.edit')}, o-net</title></svelte:head>
 <noscript><p class="alert alert--error">{t(lang, 'edit.script')}</p></noscript>
 
 {#if ready}

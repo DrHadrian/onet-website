@@ -176,7 +176,7 @@ test('addresses: other spellings, unknown ones, no search engines', async () => 
 	assert.deepEqual([lower.status, lower.headers.get('location')], [301, '/stats/players/Amber_craft?period=week']);
 	assert.equal((await get('/stats/search?q=amber_craft')).headers.get('location'), '/stats/players/Amber_craft');
 	for (const path of ['/stats/players/Nobody', '/stats/leaderboards/nonsense', '/stats/nonsense']) assert.equal((await get(path)).status, 404, path);
-	for (const path of Object.values(PAGES)) assert.match(await (await get(path)).text(), /<meta name="robots" content="noindex"/, path);
+	for (const path of Object.values(PAGES)) assert.equal((await get(path)).headers.get('x-robots-tag'), 'noindex', path);
 	assert.match(await (await get('/stats')).text(), /Stats as of .* From oStats 1\.1\.0\./);
 });
 

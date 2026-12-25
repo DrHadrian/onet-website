@@ -10,7 +10,7 @@
 	const refused = $derived((part: string) => (form?.part === part ? form.refused : null));
 </script>
 
-<svelte:head><title>{t(lang, 'me.title')}: o-net</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>{t(lang, 'me.title')}: o-net</title></svelte:head>
 
 <section class="page-head">
 	<h1>{t(lang, 'me.title')}</h1>

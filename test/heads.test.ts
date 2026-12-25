@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import { headSize, imageResponse, parseUuid, SkinCache, upstreamUrl } from '../src/lib/server/core/heads.ts';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
@@ -104,5 +105,6 @@ test('answers: the image with its type, 304 when unchanged, an empty picture whe
 	const none = imageResponse(null, ask());
 	assert.equal(none.status, 200, 'not a broken picture: the plain tile shows, also without scripts');
 	assert.equal(none.headers.get('content-type'), 'image/png');
+	assert.equal((await sharp(Buffer.from(await none.clone().arrayBuffer())).ensureAlpha().raw().toBuffer())[3], 0, 'nothing to see in it: the tile behind it shows');
 	assert.match(imageResponse(image, ask(), false).headers.get('cache-control')!, /^private/, 'what only logged-in people see is not for shared caches');
 });

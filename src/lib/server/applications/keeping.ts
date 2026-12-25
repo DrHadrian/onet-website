@@ -1,5 +1,7 @@
 /** How long things are kept, and what the site knows about one person: their download and their deletion. */
+import { randomUUID } from 'node:crypto';
 import type { Core } from '../core/core.ts';
+import type { Db } from '../core/db.ts';
 import type { Forms } from './forms.ts';
 import type { Pictures } from './pictures.ts';
 import type { Sending } from './sending.ts';
@@ -31,12 +33,24 @@ export class Keeping {
 		};
 	}
 
-	/** A block stays, so it can't be escaped this way. So do the votes behind a decision, until the application goes. */
+	/**
+	 * A block stays, so it can't be escaped this way. So do the votes behind a decision, until the application goes.
+	 * Whoever was accepted stays on the whitelist (Adrian, 24 Dec): of an accepted application only the Minecraft account and
+	 * the result are kept, with their allowed second accounts, under a made-up id that no Discord account can have.
+	 */
 	async forget(userId: string): Promise<void> {
 		const { db, jobs } = this.core;
-		for (const { id } of await db.all<{ id: string }>(`SELECT id FROM ${this.t.applications} WHERE user_id = ?`, [userId])) await this.erase(id);
+		const whitelist = new Set((await this.parts.forms.all()).filter((f) => f.definition.whitelist).map((f) => f.id));
+		const gone = `gone-${randomUUID().replaceAll('-', '').slice(0, 17)}`;
+		let kept = false;
+		for (const { id, status, form_id } of await db.all<Pick<ApplicationRow, 'id' | 'status' | 'form_id'>>(`SELECT id, status, form_id FROM ${this.t.applications} WHERE user_id = ?`, [userId])) {
+			if (status !== 'accepted' || !whitelist.has(form_id)) { await this.erase(id); continue; }
+			await this.strip(id, (tx) => tx.run(`UPDATE ${this.t.applications} SET user_id = ?, user_name = '', search = LOWER(COALESCE(mc_name, '')), active = NULL WHERE id = ?`, [gone, id]).then(() => jobs.cancel(tx, id, 'all')));
+			kept = true;
+		}
 		await this.parts.pictures.deleteLoose({ userId });
 		for (const { id } of await this.parts.whitelist.requestsOf(userId)) await jobs.cancel(db, id, 'all');
+		if (kept) await db.run(`UPDATE ${this.t.accounts} SET user_id = ?, user_name = '' WHERE user_id = ? AND status = 'allowed'`, [gone, userId]);
 		await db.run(`DELETE FROM ${this.t.votes} WHERE user_id = ? AND application_id IN (SELECT id FROM ${this.t.applications} WHERE status = 'waiting')`, [userId]);
 		for (const table of [this.t.drafts, this.t.accounts, this.t.later, this.t.comments, this.t.app_codes, this.t.devices]) await db.run(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
 	}
@@ -61,18 +75,24 @@ export class Keeping {
 		await this.parts.pictures.deleteFiles(pictures);
 	}
 
+	/** Of an accepted application, keeps only the Minecraft account and the result (for the whitelist). */
+	private async strip(id: string, also?: (tx: Db) => Promise<unknown>): Promise<void> {
+		const pictures = await this.core.db.tx(async (tx) => {
+			for (const table of this.notes()) await tx.run(`DELETE FROM ${table} WHERE application_id = ?`, [id]);
+			await tx.run(`UPDATE ${this.t.applications} SET answers = '{}', flags = '[]', message = NULL, reason = NULL, purge_at = NULL WHERE id = ?`, [id]);
+			await also?.(tx);
+			return this.parts.pictures.detach(tx, id);
+		});
+		await this.parts.pictures.deleteFiles(pictures);
+	}
+
 	/** Deletes what is past its time. Accepted players keep name and result (for the whitelist), nothing else. */
 	async tidy(): Promise<void> {
 		const { db } = this.core;
 		const now = this.core.now();
 		for (const row of await db.all<Pick<ApplicationRow, 'id' | 'status'>>(`SELECT id, status FROM ${this.t.applications} WHERE purge_at <= ? AND status <> 'waiting' LIMIT 200`, [now])) {
-			if (row.status !== 'accepted') { await this.erase(row.id); continue; }
-			const pictures = await db.tx(async (tx) => {
-				for (const table of this.notes()) await tx.run(`DELETE FROM ${table} WHERE application_id = ?`, [row.id]);
-				await tx.run(`UPDATE ${this.t.applications} SET answers = '{}', flags = '[]', message = NULL, reason = NULL, purge_at = NULL WHERE id = ?`, [row.id]);
-				return this.parts.pictures.detach(tx, row.id);
-			});
-			await this.parts.pictures.deleteFiles(pictures);
+			if (row.status !== 'accepted') await this.erase(row.id);
+			else await this.strip(row.id);
 		}
 		await this.parts.pictures.deleteLoose({ before: now - DRAFT_LIFE });
 		await db.run(`DELETE FROM ${this.t.drafts} WHERE updated < ?`, [now - DRAFT_LIFE]);

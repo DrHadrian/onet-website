@@ -72,7 +72,7 @@ export const applications = {
 	'mine.again': ['You can apply again from {date}.', 'Du kannst dich ab dem {date} wieder bewerben.'],
 	'mine.answers': ['My answers', 'Meine Antworten'],
 	'mine.withdraw': ['Take back application', 'Bewerbung zurückziehen'],
-	'mine.lose': ['Your applications are deleted too. If you were accepted, you lose your place on the whitelist.', 'Auch deine Bewerbungen werden gelöscht. Wurdest du angenommen, verlierst du deinen Platz auf der Whitelist.'],
+	'mine.lose': ['Your applications are deleted too. If you were accepted, you stay on the whitelist: only your Minecraft accounts and the result are kept.', 'Auch deine Bewerbungen werden gelöscht. Wurdest du angenommen, bleibst du auf der Whitelist: Nur deine Minecraft-Accounts und das Ergebnis bleiben gespeichert.'],
 
 	'status.waiting': ['Waiting', 'Wartet'],
 	'status.accepted': ['Accepted', 'Angenommen'],

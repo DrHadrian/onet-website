@@ -14,7 +14,7 @@ npm run build
 npm run demo
 ```
 
-Then open http://localhost:3000. Every shared part in today's colours is at http://localhost:3000/kit (only in the demo). The stats show 152 made-up players, sent by a pretend game server that signs its requests like the oStats plugin and also applies changed settings.
+Then open http://localhost:3000. Every shared part in today's colours is at http://localhost:3000/kit (only in the demo). The stats show 152 made-up players, sent by a pretend game server that signs its requests like the oStats plugin and also applies changed settings. The made-up players have a plain tile instead of a head. Other Minecraft names you type, for example in the team, are looked up at the real Mojang and get their real head; without internet any name works.
 
 **On a phone:** `npm run demo -- phone` also lets devices in your home network in and prints the address to type there. If Windows asks, allow private networks. If it picks the wrong address of your computer, set `DEMO_ADDRESS`.
 
@@ -114,6 +114,7 @@ Rights follow the Discord roles within five minutes. If Discord is down, the las
 | Accepted: answers, pictures, votes, comments | The form's setting (0 = until deleted); name, account and result stay for the whitelist |
 | Second accounts | Until the player gives them up or has no application any more; refused ones 30 days |
 | Blocked players | Discord id and name until unblocked, also after deleting the account |
+| Deleting the account | Everything goes, except: an accepted application on a whitelist form keeps the Minecraft account and the result, and allowed second accounts stay, under a made-up id instead of the Discord id, so the player stays on the whitelist |
 | Taken back | 7 days |
 | Unfinished forms and their pictures | 30 days after the last change |
 
@@ -144,6 +145,24 @@ One person can have several. The only proof is the link of `/profile link`: the 
 People with the right "content" change them under **Staff, Content**. What can be edited is one list, `src/lib/content.ts`: a new field is one line there and its label in `src/lib/i18n/content.ts`; the editor, the checks and the preview follow by themselves. The texts the site comes with are in `src/lib/server/content/defaults.ts` and apply until someone saves. Long texts know headings (`## `), lists (`- `) and links (`[words](https://…)`); HTML is never interpreted.
 
 **The launch:** with a time set under "Launch and links", the headline changes by itself when it comes. "Stop the launch" holds everything back until someone lets it go on.
+
+## Running it for real
+
+```sh
+docker build -t onet-website .
+docker run -d --name onet-website --restart unless-stopped --env-file .env -v onet-data:/data -p 127.0.0.1:3000:3000 onet-website
+```
+
+- Copy `.env.example` to `.env` first. In the container, leave out `HOST`, `PORT` and `DATA_DIR`. Without `DATABASE_URL` it uses SQLite in `/data`; for the real site, MariaDB (tested with 10.11 and 12.3).
+- `ORIGIN` is the exact public address, `https://o-net.live`. Behind the Cloudflare Tunnel, also set `ADDRESS_HEADER=CF-Connecting-IP`.
+- **Back up the database and `/data` together.** Pictures are in `/data`.
+- `/api/health` says whether the database answers and which area is off. Reasons are only in the log.
+- An update is a new image. Tables change by themselves at the start; going back to an older version afterwards isn't possible, so back up first.
+- Item icons on profiles are made before `docker build`: `npm run icons -- <client jar>` puts them into `static/icons/`.
+
+**Search engines** may show Home, Apply, Rules, Imprint and Privacy. The list is `src/lib/server/search.ts`; every other answer says "don't show", so players can't be found by name.
+
+**Private things stay private:** `test/e2e/privacy.test.ts` fills every application, comment, draft and setting with words that are nowhere else, asks for every address there is (it reads the folders, so new pages are included) and fails when a stranger, another player or staff without the right gets one of them.
 
 ## Development
 
