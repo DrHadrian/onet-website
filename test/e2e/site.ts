@@ -9,6 +9,9 @@ import { chromium, type Browser, type BrowserContextOptions, type Page } from 'p
 
 const CHROMES = ['/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
 
+/** Said at every start of a test: Node's note about SQLite, and settings these tests leave out on purpose. */
+const EXPECTED = /ExperimentalWarning: SQLite|trace-warnings|(DISCORD_CLIENT_ID|OWNER_IDS) is not set/;
+
 export class Site {
 	readonly base: string;
 	/** Script errors, refused content and unexpected lines in the server's log. A test run must end without any. */
@@ -28,7 +31,7 @@ export class Site {
 	async start(): Promise<void> {
 		this.server = spawn(process.execPath, ['start.mjs'], { env: { PATH: process.env.PATH, PORT: String(this.port), HOST: '127.0.0.1', ORIGIN: this.base, ...this.env } });
 		this.server.stdout!.on('data', (d) => { this.log += String(d); });
-		this.server.stderr!.on('data', (d) => { this.log += String(d); this.problems.push(`server: ${String(d)}`); });
+		this.server.stderr!.on('data', (d) => { this.log += String(d); this.problems.push(...String(d).split('\n').filter((line) => line.trim() !== '' && !EXPECTED.test(line)).map((line) => `server: ${line}`)); });
 		for (let i = 0; !(await fetch(`${this.base}/favicon.svg`).then((r) => r.ok, () => false)); i++) {
 			if (i > 80 || this.server.exitCode !== null) throw new Error(`the site didn't start:\n${this.log}`);
 			await new Promise((r) => setTimeout(r, 100));

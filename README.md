@@ -35,10 +35,21 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 | `src/lib/kit/` | The look: colours, sizes, shared parts, the frame around every page. [Its README](src/lib/kit/README.md) has the rules |
 | `src/lib/i18n/` | Every text, English and German side by side, one file per area |
 | `src/lib/pictures/` | Pictures drawn by code |
-| `src/lib/server/core/` | What every area uses: settings, requests, link preview |
+| `src/lib/server/core/` | What every area uses: settings, database, people, logins, rights, jobs, heads |
+| `src/lib/server/site.ts` | Puts the core and the areas together, and runs the work in the background |
+| `src/lib/server/web.ts` | Helpers for pages: logged in, staff, refusals |
 | `src/routes/` | The pages. They only read the request, call the logic and show the result |
 | `src/styles/` | Styles only one area needs |
 | `test/` | Logic tests; `test/e2e/` are browser tests on the built site |
+
+## How the server is built
+
+- **The core** (`core/`) knows people, logins, rights, jobs and the database, but no area.
+- **An area** is a folder next to it. It uses the core, and another area only through that area's `index.ts`. Pages do the same. `test/structure.test.ts` fails otherwise.
+- An area registers itself with an `Area` (in `core/core.ts`): what it keeps about someone, how to delete it, what to tidy up, whose heads it shows. So a person's download and deletion always cover everything.
+- **Every area has its own tables**, `<prefix><area>_<table>`, and its own version number. A change raises `version` and adds a step.
+- If an area can't start, it is off and the others keep working. If the database is away, the start page still works and the site tries again.
+- Logic is plain TypeScript without SvelteKit, so `npm test` runs it directly.
 
 ## Development
 
@@ -48,5 +59,7 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 | `npm run check` | Types and components |
 | `npm test` | Logic, colours, texts, the look |
 | `npm run e2e` | Browser tests; needs `npm run build` and Chrome. `SHOTS=shots` keeps pictures |
+
+`TEST_MARIADB=mysql://…` runs the database tests on MariaDB too, as CI does.
 
 Settings are explained in [.env.example](.env.example).

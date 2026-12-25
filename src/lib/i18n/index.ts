@@ -3,10 +3,11 @@
  * Each area has a file of its own here; the names of its keys start with its own words.
  */
 import type { Lang } from '../lang.ts';
+import { account } from './account.ts';
 import { frame } from './frame.ts';
 
-export const files = { frame };
-const texts = { ...frame } satisfies Record<string, readonly [string, string]>;
+export const files = { account, frame };
+const texts = { ...account, ...frame } satisfies Record<string, readonly [string, string]>;
 
 export type TextKey = keyof typeof texts;
 export const keys = Object.keys(texts) as TextKey[];
