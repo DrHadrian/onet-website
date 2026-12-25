@@ -13,7 +13,7 @@ export function ready(locals: App.Locals): Site {
 }
 
 /** An area, or the same page while it is off. */
-export function area<Name extends 'stats'>(locals: App.Locals, name: Name): NonNullable<Site[Name]> {
+export function area<Name extends 'stats' | 'applications'>(locals: App.Locals, name: Name): NonNullable<Site[Name]> {
 	return ready(locals)[name] ?? error(503, 'generic');
 }
 

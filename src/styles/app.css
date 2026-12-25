@@ -1,6 +1,7 @@
 /* Every style of the website. Shared parts are in the kit; what only one area needs is in that area's file here. */
 @import url("../lib/kit/kit.css");
 @import url("./home.css");
+@import url("./applications.css");
 @import url("./stats.css");
 
 /* ---------------------------------------------------------------- /kit: the colours side by side */

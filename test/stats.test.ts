@@ -175,7 +175,7 @@ for (const backend of BACKENDS) describe(`stats on ${backend.name}`, () => {
 		console.error = error;
 		assert.equal(other.stats, null);
 		assert.match(other.broken.stats, /OSTATS_SECRET needs at least 32/);
-		assert.deepEqual(other.core.areas, []);
+		assert.equal(other.core.areas.find((a) => a.name === 'stats')!.showsHead, undefined, 'only its stand-in is left');
 		await other.core.db.close();
 	});
 

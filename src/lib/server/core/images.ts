@@ -1,0 +1,45 @@
+/**
+ * Uploaded pictures of one area. Every picture is decoded and written again as WebP: location data, hidden content
+ * and anything that isn't really a picture never reaches the disk. File names are our own ids.
+ */
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import sharp from 'sharp';
+
+export const MAX_UPLOAD = 8 * 1024 * 1024;
+const FORMATS = new Set(['jpeg', 'png', 'webp']);
+const ID = /^[0-9a-f-]{36}$/;
+
+export class Images {
+	private readonly folder: string;
+	constructor(dataDir: string, folder: string) { this.folder = resolve(dataDir, folder); }
+
+	private path(id: string): string {
+		if (!ID.test(id)) throw new Error('not an image id');
+		return join(this.folder, `${id}.webp`);
+	}
+
+	/** Stores a picture; null when it isn't one we accept. */
+	async save(id: string, input: Uint8Array): Promise<{ width: number; height: number; bytes: number } | null> {
+		if (input.length === 0 || input.length > MAX_UPLOAD) return null;
+		try {
+			const image = sharp(input, { limitInputPixels: 60_000_000, failOn: 'error', pages: 1 });
+			if (!FORMATS.has((await image.metadata()).format ?? '')) return null;
+			const { data, info } = await image.rotate().resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
+			await mkdir(this.folder, { recursive: true });
+			await writeFile(this.path(id), data, { flag: 'wx' });
+			return { width: info.width, height: info.height, bytes: data.length };
+		} catch (error) {
+			if (['ENOSPC', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+			return null;
+		}
+	}
+
+	async read(id: string): Promise<Buffer | null> {
+		return ID.test(id) ? readFile(this.path(id)).catch(() => null) : null;
+	}
+
+	async remove(id: string): Promise<void> {
+		await rm(this.path(id), { force: true });
+	}
+}

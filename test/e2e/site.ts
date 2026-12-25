@@ -2,9 +2,13 @@
  * The built site in a real browser, for all browser tests. Needs `npm run build` and Chrome (CHROME_PATH, or the usual place).
  * Set SHOTS=folder to keep pictures.
  */
+import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { readConfig } from '../../src/lib/server/core/config.ts';
+import { Site as Logic } from '../../src/lib/server/site.ts';
+import type { Fake } from '../../scripts/fake.ts';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
 
 const CHROMES = ['/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
@@ -28,6 +32,12 @@ export class Site {
 		this.env = env;
 	}
 
+	/** Does something with the site's own logic on its database, before it starts. */
+	async prepare(work: (site: Logic) => Promise<void>): Promise<void> {
+		const logic = await Logic.open(readConfig(this.env), { env: this.env });
+		try { await work(logic); } finally { await logic.core.db.close(); }
+	}
+
 	async start(): Promise<void> {
 		this.server = spawn(process.execPath, ['start.mjs'], { env: { PATH: process.env.PATH, PORT: String(this.port), HOST: '127.0.0.1', ORIGIN: this.base, ...this.env } });
 		this.server.stdout!.on('data', (d) => { this.log += String(d); });
@@ -46,6 +56,15 @@ export class Site {
 		const page = await context.newPage();
 		page.on('pageerror', (e) => this.problems.push(String(e)));
 		page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) this.problems.push(m.text()); });
+		return page;
+	}
+
+	/** Somebody logged in through the real login, with a browser of their own. */
+	async person(fake: Fake, id: string, options: BrowserContextOptions = {}): Promise<Page> {
+		const page = await this.visitor(options);
+		fake.current = id;
+		await page.goto(`${this.base}/auth/discord?next=/me`);
+		await page.waitForURL(`${this.base}/me`);
 		return page;
 	}
 
@@ -96,4 +115,29 @@ export async function lookOver(page: Page): Promise<string[]> {
 		}
 		return found;
 	});
+}
+
+/**
+ * The page that is open, in every size, colour mode and language, with `lookOver`. Pictures of four of them, which
+ * together show everything. The page is loaded again for each, so it must be one that has an address of its own.
+ */
+export async function everyLook(page: Page, name: string): Promise<void> {
+	const { origin } = new URL(page.url());
+	const wrong: string[] = [];
+	const pictures = ['desk-light-en', 'desk-dark-de', 'phone-light-de', 'small-dark-en'];
+	for (const [size, width, height] of [['desk', 1360, 900], ['phone', 390, 844], ['small', 360, 740]] as const) {
+		await page.setViewportSize({ width, height });
+		for (const mode of ['light', 'dark']) for (const lang of ['en', 'de']) {
+			await page.context().addCookies([{ name: 'onet_mode', value: mode, url: origin }, { name: 'onet_lang', value: lang, url: origin }]);
+			await page.reload();
+			await page.evaluate(() => scrollTo(0, 0)); // the browser goes back to where it was
+			const look = `${size}-${mode}-${lang}`;
+			wrong.push(...(await lookOver(page)).map((what) => `${look}: ${what}`));
+			if (pictures.includes(look)) await shot(page, `${name}-${look}`);
+		}
+	}
+	await page.context().clearCookies({ name: /^onet_(mode|lang)$/ });
+	await page.setViewportSize({ width: 1360, height: 900 });
+	await page.reload();
+	assert.deepEqual(wrong, [], name);
 }

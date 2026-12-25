@@ -42,8 +42,9 @@ export async function world(url: (folder: string) => string, env: Record<string,
 	const base = await fake.start();
 	for (const [id, name, roles] of [[OWNER, 'Adrian', []], [MOD, 'Mika', [ROLE_MOD]], [HELPER, 'Sanne', [ROLE_SUP]], [PLAYER, 'Lune', []], [NEWBIE, 'Kite', []]] as [string, string, string[]][]) fake.users.set(id, { id, name, roles });
 	const clock = { now: START };
-	const config = readConfig({ ...fake.settings(base), DATABASE_URL: url(folder), DATABASE_PREFIX: `t${randomBytes(4).toString('hex')}_`, DATA_DIR: folder, OWNER_IDS: OWNER, ORIGIN: 'https://o-net.example', ...env });
-	const site = await Site.open(config, { now: () => clock.now, env: { OSTATS_SECRET: SECRET, ...env } });
+	const settings = { OSTATS_SECRET: SECRET, ...fake.settings(base), DATABASE_URL: url(folder), DATABASE_PREFIX: `t${randomBytes(4).toString('hex')}_`, DATA_DIR: folder, OWNER_IDS: OWNER, ORIGIN: 'https://o-net.example', ...env };
+	const config = readConfig(settings);
+	const site = await Site.open(config, { now: () => clock.now, env: settings });
 	const { core } = site;
 	return {
 		site, fake, clock, folder,
