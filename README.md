@@ -152,6 +152,7 @@ Under **Staff, Content, Modpack menu** staff keep a list of up to 60 builds: the
 
 - **Removing** an entry takes it off both addresses at once. Picture and name stay in the earlier versions for up to a year, as with every other part.
 - **Delete for good** is for a builder who changes their mind. The picture, its name and its day go from the list and from every earlier version, and the file is deleted. Only if another part shows the picture now does the file stay, and the page says where. A picture that is only left in earlier versions of other parts goes too; bringing such a version back leaves it out.
+- If deleting stops halfway (a crash, a disk error), the picture already counts as deleted everywhere on the site, and the hourly tidying removes the file.
 - **After a restore from a backup, deleted entries are back: delete them again.**
 - The same file always gets the same id, so the site notices when it is uploaded twice. A picture that was cut differently is another one.
 - The JPEGs are only in memory. 60 made-up pictures took 28 MB (64 MB with pure noise); the process grew by up to 290 MB while making them, most of it working memory of the picture library that is used again, for uploads as well.

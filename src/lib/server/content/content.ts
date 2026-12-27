@@ -3,7 +3,7 @@ import { hasContent, hasPreview, isPart, isSwitched, PART_IDS, picturesIn, readP
 import { dayIn, momentIn } from '../../zone.ts';
 import { need, type User } from '../core/accounts.ts';
 import type { Area, Core, Health } from '../core/core.ts';
-import type { Db } from '../core/db.ts';
+import { Lock, type Db } from '../core/db.ts';
 import { Refused } from '../core/errors.ts';
 import { Images } from '../core/images.ts';
 import { lookup } from '../core/minecraft.ts';
@@ -47,6 +47,8 @@ export class Content implements Area {
 	private readonly t: Record<(typeof NAMES)[number], string>;
 	private readonly images: Images;
 	private readonly jpegs: MenuPictures;
+	/** Files are added and removed one after the other: the same file has the same id, so it may be uploaded while it is being deleted. */
+	private readonly files = new Lock();
 	private last: { at: number; parts: All; sizes: Published['sizes'] } | null = null;
 	private changes = 0;
 
@@ -91,8 +93,9 @@ export class Content implements Area {
 		}
 	}
 
+	/** Every picture there is. `created` 0 means deleted: only its file still has to go (`clear`). */
 	private async sizes(db: Db): Promise<Published['sizes']> {
-		return Object.fromEntries((await db.all<{ id: string; width: number; height: number }>(`SELECT id, width, height FROM ${this.t.pictures}`)).map((p) => [p.id, { width: Number(p.width), height: Number(p.height) }]));
+		return Object.fromEntries((await db.all<{ id: string; width: number; height: number }>(`SELECT id, width, height FROM ${this.t.pictures} WHERE created > 0`)).map((p) => [p.id, { width: Number(p.width), height: Number(p.height) }]));
 	}
 
 	/** Everything the pages show. With `previewFor`, that person's unsaved changes on top. */
@@ -122,20 +125,22 @@ export class Content implements Area {
 		const { value, problems } = readPart(id, input);
 		if (Object.keys(problems).length > 0) throw new Refused('invalid', problems);
 		await this.nameHeads(id, value);
-		const known = await this.sizes(this.core.db);
-		if (picturesIn(id, value).some((p) => !(p in known))) throw new Refused('picture');
-		if (id === 'menu') this.checkMenu(value as Part<'menu'>, known);
-		await this.write(user, id, version, value, 'content.saved');
+		await this.write(user, id, version, async (db) => {
+			const known = await this.sizes(db);
+			if (picturesIn(id, value).some((p) => !(p in known))) throw new Refused('picture');
+			if (id === 'menu') this.checkMenu(value as Part<'menu'>, known);
+			return value;
+		}, 'content.saved');
 	}
 
-	/** `given` is the new value, or finds it inside the transaction, so nothing can change in between. */
-	private async write(user: User, id: PartId, version: number | null, given: Part | ((db: Db) => Promise<Part>), action: string): Promise<void> {
+	/** `find` gives the new value. It checks inside the transaction, so nothing can change in between. */
+	private async write(user: User, id: PartId, version: number | null, find: (db: Db) => Promise<Part>, action: string): Promise<void> {
 		const now = this.core.now();
 		await this.core.db.tx(async (db) => {
 			const row = await db.get<{ version: number; shown: number; value: string; changed: number; user_name: string }>(`SELECT * FROM ${this.t.parts} WHERE id = ?${lock(db)}`, [id]);
 			const current = Number(row?.version ?? 0);
 			if (version !== null && current !== version) throw new Refused('conflict');
-			const value = typeof given === 'function' ? await given(db) : given;
+			const value = await find(db);
 			await db.run(upsert(db, this.t.parts, ['id', 'value', 'shown', 'version', 'changed', 'user_name'], ['id']), [id, JSON.stringify(value), row === undefined ? (OFF.has(id) ? 0 : 1) : Number(row.shown), current + 1, now, user.name]);
 			await db.run(`INSERT INTO ${this.t.history} (part, value, at, user_name) VALUES (?, ?, ?, ?)`, [id, JSON.stringify(value), now, user.name]);
 			await db.run(`DELETE FROM ${this.t.drafts} WHERE part = ? AND user_id = ?`, [id, user.id]);
@@ -196,13 +201,24 @@ export class Content implements Area {
 		need(user, 'content');
 		const count = await this.core.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${this.t.pictures}`);
 		if (Number(count?.n) >= MOST_PICTURES) throw new Refused('too-many');
-		const saved = await this.images.save(null, input);
-		if (saved === null) throw new Refused('picture');
-		const { id, width, height } = saved;
-		// The same file again: `created` starts anew, so `tidy` leaves it for as long as a new one.
-		await this.core.db.run(upsert(this.core.db, this.t.pictures, ['id', 'width', 'height', 'created'], ['id']), [id, width, height, this.core.now()]);
-		this.changed();
-		return { id, width, height };
+		return this.files.run(async () => {
+			const saved = await this.images.save(null, input);
+			if (saved === null) throw new Refused('picture');
+			const { id, width, height } = saved;
+			// The same file again: `created` starts anew, so `tidy` leaves it for as long as a new one.
+			await this.core.db.run(upsert(this.core.db, this.t.pictures, ['id', 'width', 'height', 'created'], ['id']), [id, width, height, this.core.now()]);
+			this.changed();
+			return { id, width, height };
+		});
+	}
+	/** Removes the files of deleted pictures. The file goes before its row: if this stops halfway, the next `tidy` goes on. */
+	private clear(): Promise<void> {
+		return this.files.run(async () => {
+			for (const { id } of await this.core.db.all<{ id: string }>(`SELECT id FROM ${this.t.pictures} WHERE created = 0`)) {
+				await this.images.remove(id);
+				await this.core.db.run(`DELETE FROM ${this.t.pictures} WHERE id = ? AND created = 0`, [id]);
+			}
+		});
 	}
 	picture(id: string): Promise<Buffer | null> { return this.images.read(id); }
 
@@ -274,23 +290,22 @@ export class Content implements Area {
 			return picturesIn('menu', before).includes(picture) ? JSON.stringify(withoutPictures('menu', before, (p) => p === picture)) : null;
 		};
 		const still = await this.core.db.tx(async (db) => {
-			const row = await db.get<{ value: string }>(`SELECT value FROM ${this.t.parts} WHERE id = 'menu'${lock(db)}`);
+			// All parts are locked, so none can take the picture meanwhile.
+			const parts = await db.all<{ id: string; value: string }>(`SELECT id, value FROM ${this.t.parts}${lock(db)}`);
+			const row = parts.find(({ id }) => id === 'menu');
 			const old = (await db.all<{ id: number; value: string }>(`SELECT id, value FROM ${this.t.history} WHERE part = 'menu'`)).map(({ id, value }) => ({ id, value: without(value) })).filter((h) => h.value !== null);
 			if (row === undefined || (old.length === 0 && without(row.value) === null)) throw new Refused('not-found');
 			for (const { id, value } of old) await db.run(`UPDATE ${this.t.history} SET value = ? WHERE id = ?`, [value, id]);
 			// The version goes up in any case, so an editor that is open somewhere can't save the entry back.
 			await db.run(`UPDATE ${this.t.parts} SET value = ?, version = version + 1, changed = ?, user_name = ? WHERE id = 'menu'`, [without(row.value) ?? row.value, this.core.now(), user.name]);
 			await this.core.log(db, user, 'content.deleted', 'menu');
-			return (await db.all<{ id: string; value: string }>(`SELECT id, value FROM ${this.t.parts} WHERE id <> 'menu'`)).flatMap(({ id, value }) => (isPart(id) && picturesIn(id, readPart(id, JSON.parse(value)).value).includes(picture) ? [id] : []));
+			const others = parts.flatMap(({ id, value }) => (id !== 'menu' && isPart(id) && picturesIn(id, readPart(id, JSON.parse(value)).value).includes(picture) ? [id] : []));
+			if (others.length === 0) await db.run(`UPDATE ${this.t.pictures} SET created = 0 WHERE id = ?`, [picture]);
+			return others;
 		});
 		this.changed();
 		await this.menu();
-		if (still.length === 0) {
-			// The file first: if this stops halfway, `tidy` still finds the row and finishes.
-			await this.images.remove(picture);
-			await this.core.db.run(`DELETE FROM ${this.t.pictures} WHERE id = ?`, [picture]);
-			this.changed();
-		}
+		await this.clear();
 		return still;
 	}
 
@@ -337,14 +352,17 @@ export class Content implements Area {
 		await db.run(`DELETE FROM ${this.t.drafts} WHERE at < ?`, [now - DAY]);
 		await db.run(`DELETE FROM ${this.t.history} WHERE at < ? AND id NOT IN (SELECT newest FROM (SELECT MAX(id) AS newest FROM ${this.t.history} GROUP BY part) AS keep)`, [now - YEAR]);
 		// Pictures nothing uses any more, neither now nor in the history nor in someone's preview.
-		const used = new Set<string>();
-		for (const [table, column] of [[this.t.parts, 'id'], [this.t.history, 'part'], [this.t.drafts, 'part']]) {
-			for (const row of await db.all<{ part: string; value: string }>(`SELECT ${column} AS part, value FROM ${table}`)) if (isPart(row.part)) for (const id of picturesIn(row.part, readPart(row.part, JSON.parse(row.value)).value)) used.add(id);
-		}
-		for (const { id } of await db.all<{ id: string }>(`SELECT id FROM ${this.t.pictures} WHERE created < ?`, [now - DAY])) {
-			if (used.has(id)) continue;
-			if ((await db.run(`DELETE FROM ${this.t.pictures} WHERE id = ? AND created < ?`, [id, now - DAY])).changes === 1) await this.images.remove(id);
-		}
+		await db.tx(async (tx) => {
+			const used = new Set<string>();
+			const rows = await tx.all<{ part: string; value: string }>(`SELECT id AS part, value FROM ${this.t.parts}${lock(tx)}`);
+			for (const table of [this.t.history, this.t.drafts]) rows.push(...await tx.all<{ part: string; value: string }>(`SELECT part, value FROM ${table}`));
+			for (const row of rows) if (isPart(row.part)) for (const id of picturesIn(row.part, readPart(row.part, JSON.parse(row.value)).value)) used.add(id);
+			for (const { id } of await tx.all<{ id: string }>(`SELECT id FROM ${this.t.pictures} WHERE created < ?`, [now - DAY])) {
+				if (!used.has(id)) await tx.run(`UPDATE ${this.t.pictures} SET created = 0 WHERE id = ? AND created < ?`, [id, now - DAY]);
+			}
+		});
+		this.changed();
+		await this.clear();
 	}
 }
 

@@ -3,7 +3,7 @@
  * and anything that isn't really a picture never reaches the disk. File names are our own ids.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 
@@ -32,7 +32,15 @@ export class Images {
 			const { data, info } = await image.rotate().resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
 			await mkdir(this.folder, { recursive: true });
 			const id = given ?? idOf(data);
-			await writeFile(this.path(id), data, { flag: 'wx' }).catch((error: NodeJS.ErrnoException) => { if (given !== null || error.code !== 'EEXIST') throw error; });
+			// Written next to it first: a full disk or a crash must not leave half a picture under an id that comes again.
+			const part = `${this.path(id)}.part`;
+			try {
+				await writeFile(part, data);
+				await rename(part, this.path(id));
+			} catch (error) {
+				await rm(part, { force: true });
+				throw error;
+			}
 			return { id, width: info.width, height: info.height, bytes: data.length };
 		} catch (error) {
 			if (['ENOSPC', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
