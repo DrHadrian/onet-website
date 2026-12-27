@@ -1,7 +1,7 @@
 /** Players' builds in the modpack's main menu: which one shows, saving, both addresses' answers, and deleting for good. */
 import { beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -10,6 +10,7 @@ import type { Content } from '../src/lib/server/content/index.ts';
 import { addressOf, chosen, MenuPictures } from '../src/lib/server/content/menu.ts';
 import { DEFAULTS } from '../src/lib/server/content/defaults.ts';
 import { Refused } from '../src/lib/server/core/errors.ts';
+import type { Images } from '../src/lib/server/core/images.ts';
 import { momentIn } from '../src/lib/zone.ts';
 import { BACKENDS, DAY, HELPER, OWNER, PLAYER, refused, ROLE_SUP, world, type World } from './helpers.ts';
 
@@ -201,7 +202,8 @@ for (const backend of BACKENDS) describe(`menu on ${backend.name}`, () => {
 		const open = await version();
 		await content.deleteForGood(await owner(), a);
 		await assert.rejects(content.save(await owner(), 'menu', open, { items: [entry(b)] }), refused('conflict'));
-		await assert.rejects(content.save(await owner(), 'menu', open, { items: [entry(a), entry(b)] }), refused('picture'));
+		await assert.rejects(content.save(await owner(), 'menu', open, { items: [entry(a), entry(b)] }), refused('conflict'));
+		await assert.rejects(save([entry(a), entry(b)]), refused('picture'), 'nor with the newest version');
 	});
 
 	it('bringing back a version while it is being deleted from never returns the entry', async () => {
@@ -243,6 +245,73 @@ for (const backend of BACKENDS) describe(`menu on ${backend.name}`, () => {
 		const { parts } = await content.published();
 		assert.equal(parts.headline.picture, '');
 		assert.deepEqual(parts.pictures.items.map((i) => i.picture), [b]);
+	});
+
+	// ------------------------------------------------------------ what happens in between
+
+	/** Runs `meanwhile` right before the file of a deleted picture goes, and gives it time to get in the way. */
+	const beforeRemoving = (meanwhile: () => Promise<unknown>) => {
+		const { images } = content as unknown as { images: Images };
+		const remove = images.remove.bind(images);
+		let other: Promise<unknown> | undefined;
+		images.remove = async (id) => { other ??= meanwhile().then(() => 'done', (error: unknown) => error); await new Promise((r) => setTimeout(r, 200)); await remove(id); };
+		return async () => { images.remove = remove; return other; };
+	};
+	/** The database and the disk agree about a picture. */
+	const whole = async (id: string) => assert.equal((await content.published()).sizes[id] !== undefined, onDisk(id), 'known, but without a file, or the other way round');
+
+	it('delete for good that stops before the file is gone is finished by the hourly tidying', async () => {
+		const a = await add(1);
+		const user = await owner();
+		await content.save(user, 'headline', 0, { ...DEFAULTS.headline, picture: a });
+		await content.save(user, 'headline', 1, DEFAULTS.headline);
+		await save([entry(a, 'Zz_gone')]);
+		const { images } = content as unknown as { images: Images };
+		const remove = images.remove.bind(images);
+		images.remove = async () => { throw new Error('stopped'); };
+		await assert.rejects(content.deleteForGood(user, a), /stopped/);
+		images.remove = remove;
+		assert.ok(onDisk(a) && !(await everything()).includes('Zz_gone'));
+		await content.bringBack(user, 'headline', (await content.history(user, 'headline'))[1].id);
+		assert.equal((await content.published()).parts.headline.picture, '', 'it counts as deleted from the start');
+		await content.tidy();
+		assert.ok(!onDisk(a), 'an earlier version of the headline must not keep it');
+	});
+
+	it('the same file uploaded while it is being deleted or tidied away is there afterwards', async () => {
+		const a = await add(1);
+		await save([entry(a)]);
+		let done = beforeRemoving(() => add(1));
+		await content.deleteForGood(await owner(), a);
+		assert.equal(await done(), 'done');
+		await whole(a);
+		w.clock.now += 2 * DAY;
+		const loose = await add(2);
+		w.clock.now += 2 * DAY;
+		done = beforeRemoving(() => add(2));
+		await content.tidy();
+		await done();
+		await whole(loose);
+	});
+
+	it('no other part gets a picture that is being deleted, neither saved nor brought back', async () => {
+		const a = await add(1);
+		const user = await owner();
+		await save([entry(a)]);
+		const done = beforeRemoving(() => content.save(user, 'headline', 0, { ...DEFAULTS.headline, picture: a }));
+		await content.deleteForGood(user, a);
+		assert.ok(refused('picture')(await done()));
+		assert.equal((await content.published()).parts.headline.picture, '');
+	});
+
+	it('a file that was only half written doesn’t stay broken when it is uploaded again', async () => {
+		const a = await add(1);
+		const path = join(w.folder, 'content', `${a}.webp`);
+		const good = readFileSync(path);
+		writeFileSync(path, good.subarray(0, 20));
+		assert.equal(await add(1), a);
+		assert.ok(good.equals(readFileSync(path)));
+		assert.deepEqual(readdirSync(join(w.folder, 'content')), [`${a}.webp`]);
 	});
 });
 
