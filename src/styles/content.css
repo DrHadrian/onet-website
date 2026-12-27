@@ -13,6 +13,8 @@
 .edit__list > li[aria-current="true"] { background: var(--color-paper-3); }
 .edit__name { display: grid; gap: var(--space-3xs); flex: 1 1 8rem; min-width: 0; }
 .edit__name h2 { font-size: var(--text-md); }
+/* a field with what is wrong with it, which belongs closer to it than the next field */
+.edit__field { display: grid; gap: var(--space-xs); min-width: 0; }
 /* a fieldset has a frame of its own that .record does not expect */
 .edit__entry { border-width: var(--rule-hair) 0 0; margin: 0; padding-inline: 0; min-width: 0; }
 .edit__entry + .edit__add { margin-top: var(--space-lg); }

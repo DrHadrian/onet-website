@@ -88,8 +88,12 @@ export async function shot(page: Page, name: string): Promise<void> {
 	await page.screenshot({ path: join(folder, `${name}.png`), fullPage: true });
 }
 
-/** Texts below 4.5:1, things wider than the window: what nobody should have to find by eye. */
+/** Texts below 4.5:1, things wider than the window or too close to each other: what nobody should have to find by eye. */
 export async function lookOver(page: Page): Promise<string[]> {
+	return [...await colourAndWidth(page), ...await tooClose(page)];
+}
+
+function colourAndWidth(page: Page): Promise<string[]> {
 	return page.evaluate(() => {
 		const found: string[] = [];
 		const canvas = document.createElement('canvas');
@@ -140,4 +144,67 @@ export async function everyLook(page: Page, name: string): Promise<void> {
 	await page.setViewportSize({ width: 1360, height: 900 });
 	await page.reload();
 	assert.deepEqual(wrong, [], name);
+}
+
+/**
+ * Things that touch or overlap although they don't belong together: buttons, fields, boxes, pictures and lines closer
+ * than a few pixels to each other, or a text on a line. Closed details are opened for it.
+ */
+function tooClose(page: Page): Promise<string[]> {
+	return page.evaluate(() => {
+		const closed = [...document.querySelectorAll('details:not([open])')].filter((d) => !d.closest('.bar'));
+		for (const d of closed) d.setAttribute('open', '');
+		interface Thing { e: Element; what: 'box' | 'line' | 'text'; left: number; right: number; top: number; bottom: number }
+		const things: Thing[] = [];
+		const seen = (colour: string) => !/^(transparent|rgba\(.*, 0\))$/.test(colour) && !/\/ 0\)$/.test(colour);
+		// Bars, charts and the picture of the start page are meant to touch what is next to them.
+		const skip = '.visually-hidden, .skip, script, style, svg, .bar, .world, .world__words, .meter, .stack, .card, .edit__list, thead';
+		const floats = (e: Element | null): boolean => e !== null && (/sticky|fixed|absolute/.test(getComputedStyle(e).position) || floats(e.parentElement));
+		for (const e of document.querySelectorAll('body *')) {
+			if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest(skip) || floats(e)) continue;
+			const s = getComputedStyle(e);
+			const r = e.getBoundingClientRect();
+			if (r.width < 2 || r.height < 2) continue;
+			const side = (n: 'Top' | 'Bottom' | 'Left' | 'Right') => parseFloat(s[`border${n}Width`]) > 0 && s[`border${n}Style`] !== 'none' && seen(s[`border${n}Color`]);
+			const [top, bottom, left, right] = [side('Top'), side('Bottom'), side('Left'), side('Right')];
+			if ((top && bottom && left && right) || (seen(s.backgroundColor) && e !== document.body) || e.matches('img, video, canvas')) things.push({ e, what: 'box', left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+			else {
+				if (top) things.push({ e, what: 'line', left: r.left, right: r.right, top: r.top, bottom: r.top + 1 });
+				if (bottom) things.push({ e, what: 'line', left: r.left, right: r.right, top: r.bottom - 1, bottom: r.bottom });
+			}
+			for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent!.trim() !== '') {
+				const range = document.createRange();
+				range.selectNodeContents(n);
+				for (const t of range.getClientRects()) if (t.width > 1) things.push({ e, what: 'text', left: t.left, right: s.overflowX === 'visible' ? t.right : Math.min(t.right, r.right), top: t.top, bottom: t.bottom });
+			}
+		}
+		const name = (t: Thing) => `${t.what} ${t.e.tagName.toLowerCase()}${[...t.e.classList].filter((c) => !c.startsWith('svelte-')).map((c) => `.${c}`).join('')} "${t.e.textContent!.trim().replace(/\s+/g, ' ').slice(0, 24)}"`;
+		const found = new Set<string>();
+		for (let i = 0; i < things.length; i++) for (let j = i + 1; j < things.length; j++) {
+			const [a, b] = [things[i], things[j]];
+			if (a.e === b.e) continue;
+			const [x, y] = [Math.max(a.left, b.left) - Math.min(a.right, b.right), Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom)];
+			const related = a.e.contains(b.e) || b.e.contains(a.e);
+			if (related) {
+				// inside: the inner thing touches the line or edge of the outer one
+				const [o, n] = a.e.contains(b.e) ? [a, b] : [b, a];
+				if (n.what === 'line' || o.what === 'text') continue;
+				const near = o.what === 'line' ? (x < 0 ? Math.max(o.top - n.bottom, n.top - o.bottom) : 99) : Math.min(n.top - o.top, o.bottom - n.bottom, n.left - o.left, o.right - n.right);
+				if (near < (n.what === 'text' ? 1 : 4)) found.add(`${near.toFixed(0)}px from the edge: ${name(n)} in ${name(o)}`);
+				continue;
+			}
+			const [texts, lines] = [[a, b].filter((t) => t.what === 'text').length, [a, b].filter((t) => t.what === 'line').length];
+			if (lines === 2) continue;
+			const limit = texts === 2 ? -4 : texts === 1 ? 4 : 6;
+			const gap = Math.max(x, y);
+			if (gap < limit && (x < 0 || y < 0)) found.add(`${gap.toFixed(0)}px between ${name(a)} and ${name(b)}`);
+		}
+		for (const who of document.querySelectorAll('td .who')) {
+			const [inner, row] = [who.getBoundingClientRect(), who.closest('tr')!.getBoundingClientRect()];
+			const off = (inner.top + inner.bottom - row.top - row.bottom) / 2;
+			if (row.height > 0 && Math.abs(off) > 1.5) found.add(`${off.toFixed(1)}px off the middle of its row: ${who.textContent!.trim().slice(0, 24)}`);
+		}
+		for (const d of closed) d.removeAttribute('open');
+		return [...found];
+	});
 }
