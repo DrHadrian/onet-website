@@ -40,7 +40,7 @@
 	{const size = $derived(sizes[value as string])}
 	<div class="field">
 		<span class="note">{label}</span>
-		{#if size}<img class="edit__picture" src="/pictures/{value}" alt="" width={size.width} height={size.height} />{/if}
+		{#if size}<img class="edit__picture" src="/pictures/{value}" alt="" width={size.width} height={size.height} loading="lazy" />{/if}
 		<div class="upload">
 			<div class="row">
 				<label class="btn btn--quiet" for={id}>{t(lang, uploading ? 'content.uploading' : 'content.choose')}</label>
@@ -57,4 +57,4 @@
 {:else}
 	<div class="field field--narrow"><label for={id}>{label}</label><input class="input" {id} type={TYPES[field.kind] ?? 'text'} bind:value={() => value as string, (v) => (value = v)} aria-invalid={problem ? 'true' : undefined} aria-describedby={bad} /></div>
 {/if}
-{#if problem}<p class="q__bad" id={bad}>{t(lang, `bad.content.${problem}`)}</p>{/if}
+{#if problem}<p class="q__bad" id={bad}>{t(lang, `bad.content.${problem === 'needed' && !both ? 'missing' : problem}`)}</p>{/if}

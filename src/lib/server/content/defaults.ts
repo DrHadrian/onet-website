@@ -37,6 +37,7 @@ export const DEFAULTS: { [Id in PartId]: Part<Id> } = {
 	rules: { intro: none, items: [] },
 	imprint: { body: none },
 	privacy: { body: none },
+	menu: { items: [] },
 	launch: { at: '', discord: '', address: '' }
 };
 /** Switched off until staff switch them on. */

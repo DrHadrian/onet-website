@@ -1,5 +1,6 @@
 /** Numbers and dates in the reader's language. Dates always name the time zone they are shown in. */
 import { locale, type Lang } from './lang.ts';
+import { dayIn } from './zone.ts';
 
 /** Without decimals; they are cut off, not rounded, as in the game. */
 export const integer = (value: number, lang: Lang): string => new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 0 }).format(Math.trunc(value));
@@ -18,6 +19,5 @@ export const plainDate = (value: string, lang: Lang): string => day(Date.parse(`
 
 /** The time today, else the day: enough for a list. */
 export function shortTime(at: number, now: number, lang: Lang, timeZone: string): string {
-	const dayOf = (x: number) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(x);
-	return new Intl.DateTimeFormat(locale(lang), dayOf(at) === dayOf(now) ? { timeStyle: 'short', timeZone } : { day: 'numeric', month: 'short', timeZone }).format(at);
+	return new Intl.DateTimeFormat(locale(lang), dayIn(at, timeZone) === dayIn(now, timeZone) ? { timeStyle: 'short', timeZone } : { day: 'numeric', month: 'short', timeZone }).format(at);
 }

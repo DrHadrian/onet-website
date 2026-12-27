@@ -36,6 +36,8 @@ const PARTS = {
 	rules: { intro: text, items: { list: { title: needed, body: text }, most: 60 } },
 	imprint: { body: { kind: 'rich' } },
 	privacy: { body: { kind: 'rich' } },
+	// Players' builds in the main menu of the modpack (server/content/menu.ts). A builder without a name shows without one.
+	menu: { items: { list: { picture: { kind: 'picture', required: true }, builder: { kind: 'player' }, agreed: { kind: 'day', required: true } }, most: 60 } },
 	launch: { at: { kind: 'moment' }, discord: { kind: 'link' }, address: { kind: 'word' } }
 } as const satisfies Record<string, Shape>;
 
@@ -50,6 +52,9 @@ export const SWITCHED = ['about', 'join', 'expect', 'pictures', 'events', 'week'
 export type Switched = (typeof SWITCHED)[number];
 export const isSwitched = (id: PartId): id is Switched => (SWITCHED as readonly PartId[]).includes(id);
 
+/** Whether the website has a page to preview a part on. Without one, nothing of it is kept as a draft either. */
+export const hasPreview = (id: PartId): boolean => id !== 'menu';
+
 const MOST: Record<FieldKind, number> = { line: 120, text: 800, rich: 30_000, link: 300, word: 100, player: 16, day: 10, moment: 16, picture: 36 };
 
 export const empty = (kind: FieldKind): Text | Player | string => (['line', 'text', 'rich'].includes(kind) ? { en: '', de: '' } : kind === 'player' ? { name: '', uuid: null } : '');
@@ -58,7 +63,9 @@ export const emptyEntry = (list: List): Record<string, unknown> => Object.fromEn
 
 const said = (value: unknown): boolean => (typeof value === 'string' ? value !== '' : typeof value === 'object' && value !== null && ('name' in value ? value.name !== '' : Object.values(value).some((v) => v !== '')));
 
-export type FieldProblem = 'needed' | 'long' | 'link' | 'player' | 'day' | 'many';
+export type FieldProblem = 'needed' | 'long' | 'link' | 'player' | 'day' | 'many'
+	/** Only for the builds in the menu: the picture is too small or there twice, the day is still to come. */
+	| 'small' | 'twice' | 'future';
 /** What is wrong, by place: `title`, `items.2.body`. */
 export type PartProblems = Record<string, FieldProblem>;
 
@@ -120,4 +127,15 @@ export function picturesIn(id: PartId, value: Part): string[] {
 		if (!('list' in field)) return field.kind === 'picture' && typeof v === 'string' && v !== '' ? [v] : [];
 		return (v as Record<string, unknown>[]).flatMap((entry) => Object.entries(field.list).flatMap(([key, f]) => (f.kind === 'picture' && entry[key] !== '' ? [String(entry[key])] : [])));
 	});
+}
+
+/** The same without these pictures. An entry that needs its picture goes with it. */
+export function withoutPictures(id: PartId, value: Part, gone: (picture: string) => boolean): Part {
+	const pictures = (fields: Record<string, Field>, entry: Record<string, unknown>) => Object.entries(fields).filter(([key, f]) => f.kind === 'picture' && entry[key] !== '' && gone(String(entry[key])));
+	const cleared = (fields: Record<string, Field>, entry: Record<string, unknown>) => ({ ...entry, ...Object.fromEntries(pictures(fields, entry).map(([key]) => [key, ''])) });
+	return Object.fromEntries(Object.entries(shapeOf(id)).map(([name, field]) => {
+		const v = (value as Record<string, unknown>)[name];
+		if (!('list' in field)) return [name, cleared({ [name]: field }, { [name]: v })[name]];
+		return [name, (v as Record<string, unknown>[]).filter((entry) => !pictures(field.list, entry).some(([, f]) => f.required)).map((entry) => cleared(field.list, entry))];
+	})) as Part;
 }

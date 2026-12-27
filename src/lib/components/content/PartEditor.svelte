@@ -2,7 +2,7 @@
 	import { beforeNavigate } from '$app/navigation';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
-	import { emptyEntry, shapeOf, type List, type PartId, type PartProblems } from '#lib/content.ts';
+	import { emptyEntry, hasPreview, shapeOf, type List, type PartId, type PartProblems } from '#lib/content.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import type { Lang } from '#lib/lang.ts';
 	import PartField from './PartField.svelte';
@@ -53,7 +53,7 @@
 	{/each}
 	<div class="row">
 		<button class="btn" type="submit" disabled={!dirty}>{t(lang, 'content.save')}</button>
-		<button class="btn btn--quiet" type="submit" formaction="?/preview&part={id}">{t(lang, 'content.preview')}</button>
+		{#if hasPreview(id)}<button class="btn btn--quiet" type="submit" formaction="?/preview&part={id}">{t(lang, 'content.preview')}</button>{/if}
 		{#if draft !== null}<button class="btn btn--link" type="submit" formaction="?/discard&part={id}">{t(lang, 'content.discard')}</button>{/if}
 		<span class="note" aria-live="polite">{#if dirty}{t(lang, 'content.unsaved')}{/if}</span>
 	</div>
