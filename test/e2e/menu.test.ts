@@ -142,6 +142,8 @@ test('delete for good: a picture that is only in earlier versions, and one the f
 	await row('_Steve_').getByText('Only in earlier versions').waitFor();
 	await row('Fernweh_').getByText('Also shown in: Headline until the launch.').waitFor();
 	await everyLook(page, 'editor-menu');
+	const [entry, button] = [await page.locator('.edit__entry').last().boundingBox(), await page.getByRole('button', { name: 'Add an entry' }).boundingBox()];
+	assert.ok(button!.y - (entry!.y + entry!.height) >= 16, 'the button keeps its distance from the line above it');
 	for (const [look, options, list] of [['desk-dark-en', { colorScheme: 'dark' }, 'Delete for good'], ['phone-light-de', { viewport: { width: 390, height: 844 }, locale: 'de-DE' }, 'Endgültig löschen'], ['small-dark-de', { viewport: { width: 360, height: 740 }, locale: 'de-DE', colorScheme: 'dark' }, 'Endgültig löschen']] as const) {
 		const other = await site.person(fake, OWNER, options);
 		await other.goto(`${site.base}/staff/content?part=menu`);

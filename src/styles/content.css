@@ -15,6 +15,7 @@
 .edit__name h2 { font-size: var(--text-md); }
 /* a fieldset has a frame of its own that .record does not expect */
 .edit__entry { border-width: var(--rule-hair) 0 0; margin: 0; padding-inline: 0; min-width: 0; }
+.edit__entry + .edit__add { margin-top: var(--space-lg); }
 .edit__small { width: 10rem; height: auto; border-radius: var(--radius-card); align-self: start; }
 .edit__picture { width: auto; max-height: 180px; border-radius: var(--radius-card); }
 @media (max-width: 60rem) { .edit { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } }

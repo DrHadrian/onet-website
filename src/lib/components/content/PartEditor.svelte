@@ -45,7 +45,7 @@
 						</div>
 					</fieldset>
 				{/each}
-				{#if list.length < field.most}<button class="btn btn--quiet" type="button" onclick={() => list.push(emptyEntry(field))}>{t(lang, 'content.add')}</button>{/if}
+				{#if list.length < field.most}<button class="btn btn--quiet edit__add" type="button" onclick={() => list.push(emptyEntry(field))}>{t(lang, 'content.add')}</button>{/if}
 			</div>
 		{:else}
 			<PartField {name} at={name} {field} bind:value={value[name]} bind:sizes problem={problems[name]} {lang} />
