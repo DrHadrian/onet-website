@@ -1,10 +1,10 @@
-import { redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { isPart, isSwitched, type PartId } from '#lib/content.ts';
 import { contentEditor, contentFor, orFail, text } from '#lib/server/web.ts';
 
 /** The tabs, and the parts behind each. */
-const PAGES = { home: ['headline', 'open', 'about', 'join', 'expect', 'pictures', 'events', 'week', 'team', 'questions'], rules: ['rules'], imprint: ['imprint'], privacy: ['privacy'], launch: ['launch'] } as const satisfies Record<string, readonly PartId[]>;
+const PAGES = { home: ['headline', 'open', 'about', 'join', 'expect', 'pictures', 'events', 'week', 'team', 'questions'], rules: ['rules'], imprint: ['imprint'], privacy: ['privacy'], menu: ['menu'], launch: ['launch'] } as const satisfies Record<string, readonly PartId[]>;
 /** Where a part can be seen. */
 const SEEN = { rules: '/rules', imprint: '/imprint', privacy: '/privacy' } as Partial<Record<PartId, string>>;
 
@@ -20,6 +20,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		id, page, pages: Object.entries(PAGES).map(([name, [first]]) => ({ name: name as keyof typeof PAGES, first })), sizes, launch, timeZone: locals.config.timeZone,
 		list: PAGES[page].map((p) => ({ id: p, shown: parts[p].shown, empty: parts[p].empty, switched: isSwitched(p) })),
+		// Null: nothing was deleted a moment ago. Otherwise the parts that still show the picture.
+		deleted: url.searchParams.get('deleted')?.split(',').filter(isPart) ?? null, pictures: id === 'menu' ? await content.menuPictures(user) : [],
 		open: parts[id], draft: await content.draftOf(user, id), history: await content.history(user, id), saved: url.searchParams.has('saved')
 	};
 };
@@ -35,7 +37,9 @@ export const actions = {
 	preview: async ({ request, locals, url }) => {
 		const { user, content } = contentEditor(locals, url);
 		const id = partOf(url);
-		await content.draft(user, id, json(await request.formData()));
+		const value = json(await request.formData());
+		const result = await orFail(() => content.draft(user, id, value));
+		if (!result.ok) return result.failure;
 		redirect(303, `${SEEN[id] ?? '/'}?preview=${id}`);
 	},
 	discard: async ({ locals, url }) => {
@@ -58,6 +62,15 @@ export const actions = {
 		const result = await orFail(async () => content.bringBack(user, id, Number(form.get('entry'))));
 		if (!result.ok) return result.failure;
 		back(id, 'saved');
+	},
+	/** Deletes a picture of the menu for good, also from earlier versions. */
+	gone: async ({ request, locals, url }) => {
+		const { user, content } = contentEditor(locals, url);
+		const form = await request.formData();
+		if (form.get('sure') !== 'yes') return fail(400, { refused: 'unsure', detail: null });
+		const result = await orFail(() => content.deleteForGood(user, text(form, 'picture', 36)));
+		if (!result.ok) return result.failure;
+		back('menu', `deleted=${result.value.join(',')}`);
 	}
 } satisfies Actions;
 

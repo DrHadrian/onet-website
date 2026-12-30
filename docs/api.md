@@ -1,6 +1,6 @@
 # APIs
 
-What other programs use. None of them looks at the website's login cookies: the app and the proxy send tokens, the game server signs. Programs already installed count on them: fields may be added, never renamed or removed. `503` means that this area is off at the moment.
+What other programs use. None of them looks at the website's login cookies: the app and the proxy send tokens, the game server signs. Programs already installed count on them: fields may be added, never renamed or removed. `503` means that this area is off at the moment (the modpack's menu gets `404` instead).
 
 Tests: `test/e2e/staff.test.ts` makes the requests as the app's `Api.kt` does, `test/stats.test.ts` those of the oStats plugin.
 
@@ -31,6 +31,23 @@ Every other request sends `Authorization: Bearer <token>`. `401` means the phone
 `prefs`: `new` (`each`, `hourly`, `off`), `comments` (true/false), `daily` (`"18:00"` or null), `forms` (list of form ids, or null for all).
 
 Push messages are data only, without names or answers: `event` (`new`, `summary`, `daily`, `comment`), `count`, `application`.
+
+## Modpack menu: `GET /menu/picture.json` and `GET /menu/pictures/<id>.jpg`
+
+For the main menu of the M4U modpack (FancyMenu). Public, without a login. **`/menu/picture.json` is in every installed modpack: the address and its fields never change.**
+
+```json
+{"version": 1, "builder": "Steve", "picture": "https://o-net.live/menu/pictures/<id>.jpg"}
+```
+
+- All three fields are always there, `builder` and `picture` are always text. `builder` is `""` when the build is shown without a name; `picture` is never empty and is a complete address made from `ORIGIN`.
+- The answer changes on the hour, and at once when staff change the list.
+- The picture is a JPEG with 1920x1080 pixels. Its address always shows the same picture and works as long as the entry is in the list. The `<id>` is made one way from the picture's own id, so nobody finds the uncropped original with it.
+- **`404` with an empty body** when there is no picture: the list is empty, the content is off, the database is away and nothing was read before, the file is missing, or the `<id>` is unknown. Never an error page, never `200` with anything else, because FancyMenu may then ask again without a pause.
+- `HEAD` and `GET` answer the same, directly and without a redirect. FancyMenu sends `HEAD` first, and its `GET` doesn't follow redirects.
+- `Cache-Control: no-store` on every answer, so a removed picture is gone at once.
+
+Tests: `test/menu.test.ts` and `test/e2e/menu.test.ts`.
 
 ## Network whitelist: `GET /api/network/accepted`
 

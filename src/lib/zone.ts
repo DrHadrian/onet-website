@@ -1,3 +1,6 @@
+/** The day at `at` on a clock in `timeZone`, like 2027-03-01. */
+export const dayIn = (at: number, timeZone: string): string => new Intl.DateTimeFormat('en-CA', { timeZone }).format(at);
+
 /** "2027-03-01T18:00" on a clock in `timeZone`, as milliseconds since 1970. Knows summer time. */
 export function momentIn(local: string, timeZone: string): number {
 	const asUtc = Date.parse(`${local}:00Z`);

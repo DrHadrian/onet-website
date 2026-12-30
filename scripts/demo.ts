@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { builds } from './demo-builds.ts';
 import { documents, play, STAR } from './demo-stats.ts';
 import { UNDO } from '../src/lib/server/applications/index.ts';
 import { readConfig } from '../src/lib/server/core/config.ts';
@@ -118,4 +119,8 @@ async function texts(content: Content, user: User): Promise<void> {
 		launch: { at: '2027-06-01T18:00', discord: 'https://discord.com/invite/example', address: 'play.o-net.live' }
 	};
 	for (const id of parts) await content.save(user, id, 0, values[id]);
+	// For the modpack's menu: a name Markdown would change, one of 16 characters, and none.
+	const items = [];
+	for (const [i, picture] of (await Promise.all(builds())).entries()) items.push({ picture: (await content.addPicture(user, picture)).id, builder: { name: ['_Steve_', 'Sixteen_Letters_', ''][i] }, agreed: '2026-12-01' });
+	await content.save(user, 'menu', 0, { items });
 }

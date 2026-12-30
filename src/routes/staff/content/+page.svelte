@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import MenuPictures from '#lib/components/content/MenuPictures.svelte';
 	import PartEditor from '#lib/components/content/PartEditor.svelte';
+	import Rich from '#lib/components/Rich.svelte';
 	import { shapeOf, type PartProblems } from '#lib/content.ts';
 	import { longMoment, moment } from '#lib/format.ts';
 	import { keys, t, type TextKey } from '#lib/i18n/index.ts';
@@ -48,8 +50,11 @@
 	<article class="panel edit__fields" id="fields">
 		<h2>{t(lang, `content.part.${data.id}`)}</h2>
 		{#if keys.includes(help)}<p class="note">{t(lang, help)}</p>{/if}
+		{#if data.id === 'menu'}<Rich text={t(lang, 'menu.help')} />{/if}
 		{#if refused}<p class="alert alert--error" role="alert">{refusedText(refused)}</p>
-		{:else if data.saved}<p class="alert alert--good" role="status">{t(lang, 'content.saved')}</p>{/if}
+		{:else if data.saved}<p class="alert alert--good" role="status">{t(lang, 'content.saved')}</p>
+		{:else if data.deleted?.length}<p class="alert alert--warn" role="status">{t(lang, 'menu.gone.still', { parts: data.deleted.map((p) => t(lang, `content.part.${p}`)).join(', ') })}</p>
+		{:else if data.deleted}<p class="alert alert--good" role="status">{t(lang, 'menu.gone.done')}</p>{/if}
 		{#if data.id === 'launch'}
 			<div class="split"><p>{launch}</p>
 				{#if data.launch.at !== null}<form method="POST" action="?/show&part=launch" {@attach enhance()}><input type="hidden" name="id" value="launch" /><input type="hidden" name="on" value={data.launch.stopped ? 'yes' : 'no'} /><button class={['btn', data.launch.stopped ? 'btn--quiet' : 'btn--danger']} type="submit">{t(lang, data.launch.stopped ? 'launch.go' : 'launch.stop')}</button></form>{/if}</div>
@@ -65,5 +70,6 @@
 					{/each}
 				</ul></details>
 		{/if}
+		{#if data.pictures.length > 0}<MenuPictures pictures={data.pictures} {lang} />{/if}
 	</article>
 </div>

@@ -73,8 +73,10 @@
 {#if ready}
 <div class="editor">
 	<div class="editor__form">
-		<p><a href="/staff/forms">{t(lang, 'forms.title')}</a></p>
-		<h1>{pick(def.title, lang) || t(lang, 'forms.new')}</h1>
+		<div class="page-head">
+			<p><a href="/staff/forms">{t(lang, 'forms.title')}</a></p>
+			<h1>{pick(def.title, lang) || t(lang, 'forms.new')}</h1>
+		</div>
 
 		<section class="block">
 			<TextPair label={t(lang, 'edit.formTitle')} bind:value={def.title} {lang} />

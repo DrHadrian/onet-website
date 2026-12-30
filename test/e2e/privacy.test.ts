@@ -13,6 +13,7 @@ import sharp from 'sharp';
 import { documents } from '../../scripts/demo-stats.ts';
 import { Fake, snowflake } from '../../scripts/fake.ts';
 import { Plugin } from '../../scripts/plugin.ts';
+import { addressOf } from '../../src/lib/server/content/menu.ts';
 import { FOUND } from '../../src/lib/server/search.ts';
 import { Site } from './site.ts';
 
@@ -28,6 +29,7 @@ const values: Record<string, string> = { endpoint: 'poll', stat: 'playtime.activ
 /** Addresses with a parameter that means something else than elsewhere. */
 const special: Record<string, () => string[]> = {
 	'/apply/[form]': () => ['/apply/smp'], '/api/apply/draft/[form]': () => ['/api/apply/draft/smp'], '/staff/forms/[id]': () => [`/staff/forms/${values.form}`],
+	'/menu/pictures/[id].jpg': () => [`/menu/pictures/${values.build}.jpg`],
 	'/images/[id]': () => [`/images/${values.image}`], '/api/apply/images/[id]': () => [`/api/apply/images/${values.image}`], '/pictures/[id]': () => [`/pictures/${values.image}`],
 	'/api/app/v1/[...path]': () => ['me', 'applications', `applications/${values.application}`, 'accounts'].map((path) => `/api/app/v1/${path}`)
 };
@@ -35,7 +37,7 @@ const special: Record<string, () => string[]> = {
 const apps = { owner: '', player: '' };
 const NETWORK = 'network-token-for-tests-0123456789abcdef';
 /** No text of the website has them. */
-const WORD = /zz(answer|server|draft|discordname|acceptedname|minecraft|first|second|comment|message|note|unsaved|setting|hiddenplayer)/gi;
+const WORD = /zz(answer|server|draft|discordname|acceptedname|minecraft|first|second|comment|message|note|unsaved|removedbuilder|setting|hiddenplayer)/gi;
 
 before(async () => {
 	const services = await fake.start();
@@ -59,6 +61,10 @@ before(async () => {
 		await core.db.run(`UPDATE ${t.applications} SET effective_at = ? WHERE effective_at IS NOT NULL`, [Date.now() - 1]);
 		await whitelist.request(await as(ACCEPTED), 'Zzsecond');
 		await sending.saveDraft(OWNER, form, { plans: 'Zzdraft' });
+		// In the menu's list without a name, and once with one that was removed again.
+		const build = (await content!.addPicture(owner, await sharp({ create: { width: 1920, height: 1080, channels: 3, background: 'seagreen' } }).png().toBuffer())).id;
+		for (const [i, name] of ['Zzremovedbuilder', ''].entries()) await content!.save(owner, 'menu', i, { items: [{ picture: build, builder: { name }, agreed: '2026-12-20' }] });
+		values.build = addressOf(build);
 		await content!.draft(owner, 'headline', { title: { en: 'Zzunsaved', de: 'Zzunsaved' }, body: { en: '', de: '' }, picture: '', alt: { en: '', de: '' } });
 		apps.owner = await core.accounts.signIn(fake.users.get(OWNER)!, 'en', 'app', 'Phone');
 		apps.player = await core.accounts.signIn(fake.users.get(OTHER)!, 'en', 'app', 'Phone');
@@ -112,6 +118,17 @@ test('a stranger finds none of it, on any page, in any search, through any inter
 	assert.deepEqual(await words(async (path) => { const answer = await fetch(site.base + path, { redirect: 'manual' }); return { status: answer.status, body: await answer.text() }; }), {});
 	const image = await fetch(`${site.base}/images/${values.image}`, { redirect: 'manual' });
 	assert.ok(!(image.headers.get('content-type') ?? '').startsWith('image/jpeg') && image.status !== 200, 'pictures of an application are private too');
+});
+
+test('the menu’s addresses answer anyone, but only with the picture and its name', async () => {
+	const answer = await fetch(`${site.base}/menu/picture.json`);
+	assert.deepEqual(await answer.json(), { version: 1, builder: '', picture: `${site.base}/menu/pictures/${values.build}.jpg` });
+	assert.equal((await fetch(`${site.base}/menu/pictures/${values.build}.jpg`)).status, 200);
+	// Names of earlier versions are for people who may edit the content.
+	const list = '/staff/content?part=menu';
+	const player = await (await browser(OTHER))(list);
+	assert.deepEqual([player.status, told(player.body)], [403, []]);
+	assert.deepEqual(told((await (await browser(WRITER))(list)).body), ['zzremovedbuilder']);
 });
 
 test('neither does another player, nor staff who may only edit texts', async () => {

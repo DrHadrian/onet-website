@@ -11,7 +11,7 @@ import { momentIn } from '../src/lib/zone.ts';
 import { BACKENDS, DAY, HELPER, MINUTE, OWNER, PLAYER, refused, ROLE_SUP, world, type World } from './helpers.ts';
 
 const text = (en: string, de = en) => ({ en, de });
-const picture = () => sharp({ create: { width: 320, height: 200, channels: 3, background: { r: 40, g: 90, b: 60 } } }).withExif({ IFD0: { Copyright: 'secret-place' } }).jpeg().toBuffer();
+const picture = (red = 40) => sharp({ create: { width: 320, height: 200, channels: 3, background: { r: red, g: 90, b: 60 } } }).withExif({ IFD0: { Copyright: 'secret-place' } }).jpeg().toBuffer();
 
 for (const backend of BACKENDS) describe(`content on ${backend.name}`, () => {
 	let w: World;
@@ -121,7 +121,7 @@ for (const backend of BACKENDS) describe(`content on ${backend.name}`, () => {
 		assert.equal(await content.picture('../../../etc/passwd'), null);
 		await assert.rejects(content.save(owner, 'headline', 0, { ...DEFAULTS.headline, picture: '6f1d2a4e-8a4b-4c1e-9d55-0b6a8f1e2c3d' }), refused('picture'), 'a picture nobody uploaded');
 		await content.save(owner, 'headline', 0, { ...DEFAULTS.headline, picture: id });
-		const loose = await content.addPicture(owner, await picture());
+		const loose = await content.addPicture(owner, await picture(200));
 		w.clock.now += 2 * DAY;
 		await content.tidy();
 		assert.ok(await content.picture(id));

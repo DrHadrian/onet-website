@@ -44,7 +44,7 @@ The logo keeps its own colours. It is in `src/lib/kit/logo.ts`, taken unchanged 
 | `src/lib/format.ts` | Numbers and dates in the reader's language |
 | `src/lib/server/applications/` | Applications. Players: `forms`, `sending`, `pictures`, `names` (checks with Mojang). Staff: `review`, `results` (message and role), `blocks`, `whitelist` (with second accounts), `phones` and `pushes` (the app). `keeping`: retention, download, deletion |
 | `src/lib/staff.ts` | The pages of the staff area and who sees them |
-| `src/lib/server/content/` | The texts and pictures staff edit |
+| `src/lib/server/content/` | The texts and pictures staff edit. `menu`: which build the modpack's main menu shows, and its JPEGs |
 | `src/lib/server/site.ts` | Puts the core and the areas together, and runs the work in the background |
 | `src/lib/server/web.ts` | Helpers for pages: logged in, staff, refusals |
 | `src/routes/` | The pages. They only read the request, call the logic and show the result |
@@ -146,6 +146,17 @@ People with the right "content" change them under **Staff, Content**. What can b
 
 **The launch:** with a time set under "Launch and links", the headline changes by itself when it comes. "Stop the launch" holds everything back until someone lets it go on.
 
+### Players' builds in the modpack's main menu
+
+Under **Staff, Content, Modpack menu** staff keep a list of up to 60 builds: the picture, the builder's name (empty for builders under 16) and the day the builder agreed. The main menu of the M4U modpack asks `/menu/picture.json` which one to show, a new one every hour ([docs/api.md](docs/api.md)). Which one is calculated from the hour and the list, so nothing is saved.
+
+- **Removing** an entry takes it off both addresses at once. Picture and name stay in the earlier versions for up to a year, as with every other part.
+- **Delete for good** is for a builder who changes their mind. The picture, its name and its day go from the list and from every earlier version, and the file is deleted. Only if another part shows the picture now does the file stay, and the page says where. A picture that is only left in earlier versions of other parts goes too; bringing such a version back leaves it out.
+- If deleting stops halfway (a crash, a disk error), the picture already counts as deleted everywhere on the site, and the hourly tidying removes the file.
+- **After a restore from a backup, deleted entries are back: delete them again.**
+- The same file always gets the same id, so the site notices when it is uploaded twice. A picture that was cut differently is another one.
+- The JPEGs are only in memory. 60 made-up pictures took 28 MB (64 MB with pure noise); the process grew by up to 290 MB while making them, most of it working memory of the picture library that is used again, for uploads as well.
+
 ## Running it for real
 
 ```sh
@@ -156,6 +167,7 @@ docker run -d --name onet-website --restart unless-stopped --env-file .env -v on
 - Copy `.env.example` to `.env` first. In the container, leave out `HOST`, `PORT` and `DATA_DIR`. Without `DATABASE_URL` it uses SQLite in `/data`; for the real site, MariaDB (tested with 10.11 and 12.3).
 - `ORIGIN` is the exact public address, `https://o-net.live`. Behind the Cloudflare Tunnel, also set `ADDRESS_HEADER=CF-Connecting-IP`.
 - **Back up the database and `/data` together.** Pictures are in `/data`.
+- **Cloudflare must not challenge the modpack.** Its menu asks from Java and says it is an old Chrome. On the Free plan, Bot Fight Mode can't be skipped for single addresses, so it stays **off** for this site; no other challenge may apply to `/menu/`. These addresses have no rate limit of their own; if one is ever needed, set it at Cloudflare.
 - `/api/health` says whether the database answers and which area is off. Reasons are only in the log.
 - An update is a new image. Tables change by themselves at the start; going back to an older version afterwards isn't possible, so back up first.
 - Item icons on profiles are made before `docker build`: `npm run icons -- <client jar>` puts them into `static/icons/`.

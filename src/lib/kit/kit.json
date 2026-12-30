@@ -1,6 +1,6 @@
 {
-	"version": "2.0.0",
-	"fingerprint": "541276314804a2f6",
+	"version": "2.0.1",
+	"fingerprint": "9f4345418814d9e8",
 	"files": {
 		"Head.svelte": "548f407606a09f45",
 		"Icon.svelte": "86e055b11dbe7f6f",
@@ -12,7 +12,7 @@
 		"colours.css": "7029688d981e08b2",
 		"colours.json": "b63a257d85ebc07f",
 		"colours.ts": "fadb208b68f7cab6",
-		"kit.css": "da14126500ecd6f8",
+		"kit.css": "5c889e519ed38011",
 		"logo.ts": "55e130b273156adb",
 		"text.ts": "08447635ea94e743",
 		"tokens.css": "18dad8dee897b6e1"

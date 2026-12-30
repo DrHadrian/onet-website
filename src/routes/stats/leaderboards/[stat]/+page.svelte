@@ -21,7 +21,7 @@
 </section>
 
 <Periods periods={data.periods} current={data.period} href={(id) => (id === 'week' ? '?' : `?period=${id}`)} {lang} only={!data.stat.history} />
-{#if !data.stat.history}<p class="note">{t(lang, 'stats.board.allTimeOnly')}</p>{/if}
+{#if !data.stat.history}<p class="note tabs-note">{t(lang, 'stats.board.allTimeOnly')}</p>{/if}
 
 <div class="after-tabs">
 	{#if data.places.length > 0}

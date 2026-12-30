@@ -43,8 +43,8 @@ export async function openDatabase(config: DatabaseConfig): Promise<Db> {
 
 // ---------------------------------------------------------------- SQLite
 
-/** One connection; every use waits its turn, so a transaction never sees another request's statements. */
-class Lock {
+/** Every use waits its turn. Here: one connection, so a transaction never sees another request's statements. */
+export class Lock {
 	private tail: Promise<unknown> = Promise.resolve();
 
 	run<T>(work: () => Promise<T>): Promise<T> {
